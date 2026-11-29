@@ -1,10 +1,11 @@
 // The cat window's page. Like main.ts on the other side, it only wires the
-// pieces together: clicks go to the brain, the brain picks an animation, the
-// animator plays it on the canvas.
+// pieces together: clicks and the life clock send events to the brain, the
+// brain picks an animation, the animator plays it on the canvas.
 import { type AnimationName, defaultSkin } from '../shared/skin';
 import { Animator } from './animator';
 import { CatBrain, type CatEvent } from './cat-brain';
 import { CatCanvas } from './cat-canvas';
+import { LifeClock } from './life-clock';
 import { loadStrips } from './skin-images';
 
 async function start(): Promise<void> {
@@ -16,6 +17,7 @@ async function start(): Promise<void> {
   const canvas = new CatCanvas(canvasElement, skin);
   const animator = new Animator();
   const brain = new CatBrain();
+  const life = new LifeClock(tell);
 
   function play(name: AnimationName): void {
     animator.play(
@@ -32,7 +34,9 @@ async function start(): Promise<void> {
 
   // Only the cat's own pixels count, not the transparent corners.
   canvasElement.addEventListener('click', (event) => {
-    if (canvas.isCatAt(event.offsetX, event.offsetY)) tell('clicked');
+    if (!canvas.isCatAt(event.offsetX, event.offsetY)) return;
+    life.restartSleepCountdown();
+    tell('clicked');
   });
   canvasElement.addEventListener('mousemove', (event) => {
     const overCat = canvas.isCatAt(event.offsetX, event.offsetY);
@@ -42,7 +46,11 @@ async function start(): Promise<void> {
     canvasElement.classList.remove('over-cat');
   });
 
+  // Main tells us when the cat jumps onto or off an auto-hidden bar.
+  window.loaf.onHop(() => tell('hopped'));
+
   play(brain.animation);
+  life.start();
 }
 
 void start();

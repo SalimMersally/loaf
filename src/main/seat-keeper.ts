@@ -1,5 +1,6 @@
 import { screen } from 'electron';
 
+import { TIMINGS } from '../shared/timings';
 import type { BarInfo } from './bar/bar';
 import {
   type CatFootprint,
@@ -84,9 +85,17 @@ export class SeatKeeper {
     );
   }
 
+  /** Moves the cat to its seat: used when the screen or the bar's settings change. */
   private moveCat(): void {
     if (this.bar && this.cat) {
       this.cat.moveTo(middleOf(this.seatFor(this.bar)));
+    }
+  }
+
+  /** Jumps the cat to its seat: used when an auto-hidden bar slides in or out. */
+  private jumpCat(): void {
+    if (this.bar && this.cat) {
+      this.cat.jumpTo(middleOf(this.seatFor(this.bar)), TIMINGS.hopMs);
     }
   }
 
@@ -129,7 +138,7 @@ export class SeatKeeper {
     this.cancelHopDown();
     if (showing === this.barShowing) return;
     this.barShowing = showing;
-    this.moveCat();
+    this.jumpCat();
   }
 
   private cancelHopDown(): void {

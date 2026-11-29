@@ -1,8 +1,17 @@
 import { BrowserWindow } from 'electron';
 import path from 'node:path';
 
+import { CHANNELS } from '../shared/loaf-api';
 import type { Point, Size } from './bar/geometry';
 import type { Platform } from './platform/platform';
+
+/** Window moves during a jump happen at about 60 steps a second. */
+const MOTION_STEP_MS = 1000 / 60;
+
+/** Going up: starts fast, slows down at the top. */
+const easeOut = (progress: number) => 1 - (1 - progress) ** 2;
+/** Coming down: starts slow, falls faster and faster. */
+const easeIn = (progress: number) => progress ** 2;
 
 /**
  * The cat's window: frameless, see-through and exactly the cat's size, so
@@ -10,6 +19,7 @@ import type { Platform } from './platform/platform';
  */
 export class CatWindow {
   private readonly window: BrowserWindow;
+  private motion: ReturnType<typeof setInterval> | undefined;
 
   constructor(platform: Platform, size: Size, position: Point) {
     this.window = new BrowserWindow({
@@ -27,6 +37,10 @@ export class CatWindow {
       focusable: false,
       // Shown once the page has painted (below), so there's no empty flash.
       show: false,
+      webPreferences: {
+        // Built next to main.cjs by Forge's Vite plugin.
+        preload: path.join(__dirname, 'preload.cjs'),
+      },
     });
 
     platform.keepOnTop(this.window);
@@ -49,13 +63,44 @@ export class CatWindow {
 
   /** Moves the cat so its window's top-left corner is at `position`. */
   moveTo(position: Point): void {
+    this.stopMotion();
     this.window.setPosition(position.x, position.y);
+  }
+
+  /**
+   * Jumps to `position`: tells the page to play its jump, and moves the
+   * window there along a curve over `durationMs`.
+   */
+  jumpTo(position: Point, durationMs: number): void {
+    this.stopMotion();
+    this.window.webContents.send(CHANNELS.hop);
+
+    const [fromX, fromY] = this.window.getPosition();
+    const ease = position.y < fromY ? easeOut : easeIn;
+    const startedAt = performance.now();
+    this.motion = setInterval(() => {
+      const progress = Math.min(
+        1,
+        (performance.now() - startedAt) / durationMs,
+      );
+      const travelled = ease(progress);
+      this.window.setPosition(
+        Math.round(fromX + (position.x - fromX) * travelled),
+        Math.round(fromY + (position.y - fromY) * travelled),
+      );
+      if (progress === 1) this.stopMotion();
+    }, MOTION_STEP_MS);
   }
 
   /** Calls `listener` every time the cat is shown or hidden. */
   onShownChange(listener: () => void): void {
     this.window.on('show', listener);
     this.window.on('hide', listener);
+  }
+
+  private stopMotion(): void {
+    clearInterval(this.motion);
+    this.motion = undefined;
   }
 
   private loadPage(): void {

@@ -115,7 +115,7 @@ loaf/
 │   │   │   └── mac.ts          #   adapter
 │   │   ├── tray.ts             # tray / menu bar icon + menu        (M2)
 │   │   └── config.ts           # load / validate / save config.json (M8)
-│   ├── preload/preload.ts      # safe IPC bridge, once there's IPC  (M8)
+│   ├── preload/preload.ts      # the IPC bridge: window.loaf         (M7)
 │   ├── shared/skin.ts          # skin.json types, used by main and renderer (M5)
 │   └── renderer/
 │       ├── renderer.ts         # the page's composition root        (M5)
@@ -409,18 +409,33 @@ Result on the Mac: 10 clicks gave 10 hops, 9 spam clicks were ignored, the cat a
 
 ### M7: Random life
 
-- [ ] `blink` and `stretch` strips, triggered randomly from Idle (weighted: blink every 3–8 s, stretch rarely)
-- [ ] `sleep`: no interaction for N minutes → falls asleep (looping); a click wakes it up
-- [ ] `jump` strip, used when hopping onto / off an auto-hidden bar (replaces the plain move from M4)
-- [ ] All timings in one constants object (they become settings in M9)
+Built in two stages, one commit: first the renderer-only part (blink, stretch, sleep), then the jump with the first IPC.
 
-States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`, `Hopping`.
+- [x] Placeholder art: the idle cat gets open eyes (so blinking and sleeping read; `happy` keeps its squint), plus `blink`, `stretch` (rises tall and yawns), `sleep` (closed eyes, slower breathing, a drifting "z") and `jump` (crouch, launch, airborne, land)
+- [x] `src/shared/timings.ts`: every behaviour timing in one object, read by both processes (settings in M9): blink every 3–8 s, stretch every 1–3 min, asleep after 5 min without a click, a 350 ms hop
+- [x] `life-clock.ts`: the only place with randomness. Sends `blinkDue`, `stretchDue` and `sleepy` at random times; a click on the cat restarts the sleep countdown (hovering doesn't)
+- [x] The brain's table grows to 7 states; waking up reuses `stretch`
+- [x] First IPC: a preload script exposes `window.loaf.onHop()` through `contextBridge`; main sends `hop` when an auto-hidden bar shows or hides, and the page plays `jump`
+- [x] `CatWindow.jumpTo()`: main moves the window along an eased curve (fast start going up, falling faster coming down). Only auto-hide hops jump; other re-seats still just move
+
+| State      | Plays   | On                                                                                                    |
+| ---------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| idle       | idle    | blinkDue → blinking, stretchDue → stretching, sleepy → sleeping, clicked → reacting, hopped → hopping |
+| blinking   | blink   | ends → idle; clicked → reacting; sleepy → sleeping; hopped → hopping                                  |
+| stretching | stretch | ends → idle; clicked → reacting; sleepy → sleeping; hopped → hopping                                  |
+| reacting   | happy   | ends → idle; hopped → hopping                                                                         |
+| sleeping   | sleep   | clicked → wakingUp; hopped → hopping                                                                  |
+| wakingUp   | stretch | ends → idle; hopped → hopping                                                                         |
+| hopping    | jump    | ends → idle                                                                                           |
 
 **Done when**
 
 - Watching for a few minutes, it feels alive and not repetitive
 - Falls asleep and wakes up correctly
 - Hopping onto a revealed bar looks like a jump, not a teleport
+- CPU stays near zero
+
+Result on the Mac (with test timings): blinks every 3–8 s, stretches, blinks ignored mid-stretch and while asleep, asleep on time, a click wakes it with a stretch, 4 hops → 4 jumps. Under 1% CPU.
 
 ---
 

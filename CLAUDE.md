@@ -61,4 +61,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M6 (Click reaction and the cat's brain) done. Next: M7 (Random life).
+M7 (Random life) done. Next: M8 (Drag along the bar and remember position).

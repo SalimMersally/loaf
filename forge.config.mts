@@ -24,6 +24,12 @@ const config: ForgeConfig = {
           config: 'vite.main.config.mts',
           target: 'main',
         },
+        {
+          // The bridge between main and the cat's page (window.loaf).
+          entry: 'src/preload/preload.ts',
+          config: 'vite.preload.config.mts',
+          target: 'preload',
+        },
       ],
       renderer: [
         {

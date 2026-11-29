@@ -13,7 +13,13 @@ export interface Animation {
 }
 
 /** The animations a skin can have. Each milestone adds the ones it uses. */
-export type AnimationName = 'idle' | 'happy';
+export type AnimationName =
+  | 'idle'
+  | 'blink'
+  | 'stretch'
+  | 'sleep'
+  | 'happy'
+  | 'jump';
 
 export interface Skin {
   /** Size of every frame, in sprite pixels. */
