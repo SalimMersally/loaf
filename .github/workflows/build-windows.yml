@@ -39,5 +39,5 @@ jobs:
           name: Loaf-Setup
           path: out/make/squirrel.windows/**/Loaf-Setup.exe
           if-no-files-found: error
-          # Installers are ~100 MB and private repos get little artifact storage.
+          # Only the latest installer matters; the Run workflow button remakes an older one.
           retention-days: 7
