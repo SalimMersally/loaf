@@ -44,6 +44,11 @@ export class CatWindow {
     this.window.hide();
   }
 
+  /** Moves the cat so its window's top-left corner is at `position`. */
+  moveTo(position: Point): void {
+    this.window.setPosition(position.x, position.y);
+  }
+
   /** Calls `listener` every time the cat is shown or hidden. */
   onShownChange(listener: () => void): void {
     this.window.on('show', listener);

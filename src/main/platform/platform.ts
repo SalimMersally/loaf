@@ -5,8 +5,20 @@ import type {
   Tray,
 } from 'electron';
 
+import type { BarInfo } from '../bar/bar';
+import type { DisplayArea } from '../bar/geometry';
+
 /** What Loaf needs from the operating system. Each OS has its own adapter. */
 export interface Platform {
+  /** Where the bar is on this display, how thick, and whether it auto-hides. */
+  probeBar(display: DisplayArea): Promise<BarInfo>;
+
+  /**
+   * Calls `onChange` when the bar's settings change in a way the screen
+   * doesn't show, like an auto-hidden Dock being moved or resized.
+   */
+  watchBarSettings(onChange: () => void): void;
+
   /** OS-specific options for creating the cat window. */
   readonly catWindowOptions: BrowserWindowConstructorOptions;
 

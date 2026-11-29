@@ -2,10 +2,24 @@ import { app } from 'electron';
 
 import trayIcon1x from '../../../assets/icons/trayTemplate.png';
 import trayIcon2x from '../../../assets/icons/trayTemplate@2x.png';
+import { shownBar } from '../bar/bar';
 import { iconFrom } from './icon';
+import { hiddenDock, watchDockPreferences } from './mac-dock';
 import type { Platform } from './platform';
 
 export const macPlatform: Platform = {
+  async probeBar(display) {
+    // The gap at the top is the menu bar, never the Dock.
+    const dock = shownBar(display, 'top');
+    return dock
+      ? { ...dock, autoHides: false }
+      : { ...(await hiddenDock()), autoHides: true };
+  },
+
+  watchBarSettings(onChange) {
+    watchDockPreferences(onChange);
+  },
+
   catWindowOptions: {
     // Let the paws hang over the Dock: by default macOS pushes windows back
     // inside the screen.

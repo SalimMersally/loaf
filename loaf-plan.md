@@ -181,45 +181,45 @@ type Edge = 'bottom' | 'left' | 'right' | 'top';
 
 interface BarInfo {
   edge: Edge;
-  autoHidden: boolean;
-  thickness: number; // px when the bar is shown
-  span?: Rect; // actual extent if known (macOS Dock); undefined = the whole edge
+  autoHides: boolean;
+  thickness: number; // DIPs while the bar is shown
 }
 
-type Seat =
-  | { kind: 'onBar'; y: number; minX: number; maxX: number }
-  | { kind: 'onFloor'; y: number; minX: number; maxX: number };
+interface Seat {
+  y: number; // top of the cat's window
+  minX: number; // range for the window's left edge
+  maxX: number;
+}
 
 function chooseSeat(
   bar: BarInfo,
-  screen: { bounds: Rect; workArea: Rect },
+  display: { bounds: Rect; workArea: Rect },
   cat: { width: number; height: number; pawOverlap: number },
-  barShowing: boolean, // only matters when autoHidden
+  barShowing: boolean, // only matters when the bar auto-hides
 ): Seat;
 ```
 
-`chooseSeat` is a pure function, so every row of the table above becomes a unit test that runs on the Mac, including the Windows-only layouts.
+`chooseSeat` is a pure function holding every row of the table above. The OS adapters' `probeBar()` translate OS facts into a `BarInfo` (an anti-corruption layer), so the domain only speaks "bar" and "seat". The Dock's exact span (`span?: Rect`) joins `BarInfo` in M8, when the cat can move along the bar.
 
 ### Detecting the bar (`probeBar` adapters)
 
-**Both platforms: compare screen bounds and work area.**
+**Both platforms: compare screen bounds and work area** (`shownBar()` in the domain).
 The edge where the work area is smaller than the screen is where the bar lives, and the gap is its thickness. No gap, or just a few pixels, means the bar is auto-hidden. (On macOS, ignore the top gap: that's the menu bar, and the Dock can't be at the top.)
 
 **macOS extras**
 
-- Edge and auto-hide from `defaults read com.apple.dock orientation` and `defaults read com.apple.dock autohide`. No permission needed. A missing key means the default (bottom, not hidden).
-- **Dock span (spike):** the Dock's exact position and size can be read with GUI scripting through System Events (`position` / `size` of `list 1` of process `"Dock"`). This needs the Accessibility permission. If permission is denied, fall back to a conservative span around the screen's center (the Dock is always centered on its edge).
-- The Dock's width changes when apps open and close, and its settings change without any event, so re-probe every ~5 s.
+- Only when no Dock is visible (auto-hidden): edge from `defaults read com.apple.dock orientation`, and thickness estimated from `tilesize` (icon size) + padding, measured once. No permission needed. A missing key means the default (bottom).
+- The Dock's own window covers the whole screen (measured), so its span can't be read without the Accessibility permission: that spike moved to M8.
 
 **Windows extras**
 
 - A shown taskbar is fully covered by the work-area comparison.
-- Auto-hidden: assume the bottom edge and the Windows 11 default thickness (48 px). Stretch: read the exact taskbar state through `SHAppBarMessage` via FFI (e.g. `koffi`).
+- Auto-hidden: assume the bottom edge and the Windows 11 default thickness (48 px). Windows 11 only allows the bottom edge anyway. Stretch: read the exact taskbar state through `SHAppBarMessage` via FFI (e.g. `koffi`).
 
 **Auto-hide: is the bar showing right now?**
-Only while the bar is auto-hidden, poll `screen.getCursorScreenPoint()` (~every 150 ms). The cursor touching the bar's edge means the bar is sliding in, so the cat hops up. Once the cursor leaves the bar area, the cat hops back down after a short delay. It's an approximation, but good enough.
+Only while a bottom bar auto-hides, poll `screen.getCursorScreenPoint()` (~every 150 ms). The cursor touching the bottom edge means the bar is sliding in, so the cat hops up. Once the cursor leaves the bar area, the cat hops back down after a short delay. It's an approximation, but good enough.
 
-**When to re-probe:** at startup, on `screen` events (`display-metrics-changed`, `display-added`, `display-removed`), and every ~5 s on macOS.
+**When to re-probe:** at startup, on `screen` events (`display-metrics-changed`, `display-added`, `display-removed`), and on macOS whenever the Dock's preferences file is saved. Measured on macOS 26: moving, resizing or auto-hiding a **shown** Dock fires one `display-metrics-changed` with `["workArea"]`. Moving or resizing an **auto-hidden** Dock fires nothing reliable, but always rewrites `~/Library/Preferences/com.apple.dock.plist`, so the Mac adapter watches that folder (`watchBarSettings()` in the port). macOS also sends bursts of 15-30 events with nothing changed, so every change waits 250 ms to settle and probes once. No timers.
 
 ---
 
@@ -347,21 +347,22 @@ So it can be controlled (and closed) without a terminal. Comes before the Window
 
 Everything in section 5.
 
-- [ ] `bar/` domain: `BarInfo`, `Seat`, `chooseSeat()`
-- [ ] Vitest table-driven tests: one case per row of the layout table, for both Windows and macOS geometries
-- [ ] `probeBar` adapters: work-area comparison on both; `defaults read` on macOS; auto-hide fallback on Windows
-- [ ] **Spike:** Dock span via GUI scripting + Accessibility permission; conservative centered fallback when denied
-- [ ] Re-probe on `screen` events and every ~5 s on macOS; re-seat the cat when anything changed
-- [ ] Auto-hide: cursor polling, hop up / down (a plain window move for now; the `jump` animation arrives in M7)
+- [x] `bar/` domain: `BarInfo`, `shownBar()`, `Seat`, `chooseSeat()` (replaces M1's `seatOnBottomBar`)
+- [x] `probeBar` adapters: work-area comparison on both; on macOS, `defaults read` only when the Dock is auto-hidden; auto-hide fallback on Windows
+- [x] Auto-hidden Dock thickness: `tilesize` + padding, padding measured once with auto-hide off (26 on macOS 26: icon size 58 gives an 84 pt Dock)
+- [x] `SeatKeeper`: re-probes on `screen` events and re-seats the cat; verify macOS sends the events for Dock changes (a slow poll only if it doesn't)
+- [x] Auto-hide: cursor polling only while a bottom bar auto-hides, hop up / down (a plain window move for now; the `jump` animation arrives in M7)
+- [x] On the floor, no paw overlap
+- [x] macOS: watch the Dock's preferences file, because moving or resizing an auto-hidden Dock sends no screen event; wait for bursts of changes to settle (250 ms) before probing
+- [x] Dock span (stay between the Dock's ends) moved to M8: the cat sits centered until it can move
 
-**Done when**
+**Done when** (on the Mac, walking through _System Settings → Desktop & Dock_, no restart in between)
 
-- All layout tests pass
-- On the Mac, the cat follows every Dock setting without a restart (within ~5 s):
-  - Dock at the bottom → sits on the Dock, never past its ends, even as apps open and close
-  - Dock on the left or right → sits on the floor
-  - Dock auto-hidden → sits on the floor, hops up while the Dock is shown, back down when it hides
+- Dock at the bottom → sits on the Dock
+- Dock on the left or right → sits on the floor
+- Dock auto-hidden → sits on the floor, hops up while the Dock is shown, back down when it hides
 - Changing resolution / scaling keeps the cat seated correctly
+- With the bar always shown, CPU stays near zero (no polling)
 
 ---
 
@@ -421,6 +422,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 ### M8: Drag along the bar and remember position
 
 - [ ] Mouse down + move in the renderer → send the new x over IPC; main moves the window with **y locked** to the current seat
+- [ ] **Spike (moved from M4):** the Dock's span via GUI scripting through System Events (`position` / `size` of `list 1` of process `"Dock"`), which needs the Accessibility permission; conservative centered span when denied. The Dock's width changes as apps open and close, so re-probe it every few seconds
 - [ ] Clamp x to the seat's `minX` / `maxX` (so on a partial Dock, it stops at the Dock's ends)
 - [ ] Tell click from drag (moved more than ~4 px = drag, no reaction)
 - [ ] **Reset position** in the tray menu (moved here from M2: nothing moves the cat before dragging)
@@ -509,29 +511,32 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 
 ## 9. Known gotchas
 
-| Symptom                                                               | Fix                                                                                                                                                                                             |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cat's paws go behind the taskbar after clicking another app (Windows) | The taskbar is topmost too, and Windows brings it to the front on every click elsewhere: sit flush, no overlap (`pawsCanOverlapBar: false`)                                                     |
-| Cat disappears when switching Spaces (macOS)                          | `setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })`                                                                                                                           |
-| Dock icon comes back (macOS)                                          | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`                                                                                                        |
-| Cat sits a few px too high, paws not over the Dock (macOS)            | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                                                                                                                     |
-| Menu bar icon invisible in light or dark mode                         | Use a template image (file name ending in `Template.png`)                                                                                                                                       |
-| Tray / menu bar icon disappears after a while                         | The `Tray` object was garbage-collected: keep a reference for the app's whole life                                                                                                              |
-| Tray icon not visible on Windows 11                                   | New icons go into the `^` overflow: drag it out, or _Settings → Personalization → Taskbar → Other system tray icons_                                                                            |
-| Menu bar icon missing on a MacBook with a notch                       | Too many menu bar icons: it's hidden behind the notch. Cmd-drag icons to make room                                                                                                              |
-| Cat floats past the end of the Dock                                   | Dock span unknown or stale: check the Accessibility permission, re-probe more often                                                                                                             |
-| Magnified Dock icons poke into the cat                                | Expected while hovering; optional: cat ducks while the cursor is over the Dock                                                                                                                  |
-| macOS top gap mistaken for a bar                                      | It's the menu bar; ignore the top edge on macOS                                                                                                                                                 |
-| Hidden bar detected as "no bar at all"                                | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden                                                                                                             |
-| Blurry pixel art                                                      | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                                                                                                                    |
-| Animation pauses or stutters                                          | `webPreferences: { backgroundThrottling: false }`                                                                                                                                               |
-| Clicks don't reach the cat (Windows)                                  | Don't use `-webkit-app-region: drag`; implement dragging manually                                                                                                                               |
-| Big transparent window blocks clicks behind it                        | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
-| Mac build shared with someone else is blocked                         | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
-| Packaged app shows nothing, `npm start` works                         | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
-| CI lint fails on every file (Windows)                                 | Git checked files out with CRLF line endings: `.gitattributes` with `* text=auto eol=lf`                                                                                                        |
-| CI publish can't find the file it downloaded                          | upload-artifact keeps the folders after a wildcard (`**/x.exe` arrives as `x64/x.exe`): upload an exact path                                                                                    |
-| Cat keeps showing after stopping `npm start`                          | Only `npm` got the stop signal (IDE stop button, closed panel), and Forge doesn't pass it on to Electron. Quit with Ctrl+C in the terminal; clean up with `pkill -f loaf/node_modules/electron` |
+| Symptom                                                                 | Fix                                                                                                                                                                                             |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cat's paws go behind the taskbar after clicking another app (Windows)   | The taskbar is topmost too, and Windows brings it to the front on every click elsewhere: sit flush, no overlap (`pawsCanOverlapBar: false`)                                                     |
+| Cat disappears when switching Spaces (macOS)                            | `setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })`                                                                                                                           |
+| Dock icon comes back (macOS)                                            | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`                                                                                                        |
+| Cat sits a few px too high, paws not over the Dock (macOS)              | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                                                                                                                     |
+| Menu bar icon invisible in light or dark mode                           | Use a template image (file name ending in `Template.png`)                                                                                                                                       |
+| Tray / menu bar icon disappears after a while                           | The `Tray` object was garbage-collected: keep a reference for the app's whole life                                                                                                              |
+| Tray icon not visible on Windows 11                                     | New icons go into the `^` overflow: drag it out, or _Settings → Personalization → Taskbar → Other system tray icons_                                                                            |
+| Menu bar icon missing on a MacBook with a notch                         | Too many menu bar icons: it's hidden behind the notch. Cmd-drag icons to make room                                                                                                              |
+| Cat floats past the end of the Dock                                     | Dock span unknown or stale: check the Accessibility permission, re-probe more often                                                                                                             |
+| Magnified Dock icons poke into the cat                                  | Expected while hovering; optional: cat ducks while the cursor is over the Dock                                                                                                                  |
+| macOS top gap mistaken for a bar                                        | It's the menu bar; ignore the top edge on macOS                                                                                                                                                 |
+| Hidden bar detected as "no bar at all"                                  | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden                                                                                                             |
+| Auto-hidden Dock moved or resized, cat doesn't follow                   | No screen event for that: watch `~/Library/Preferences` for `com.apple.dock.plist` (the folder, since macOS replaces the file)                                                                  |
+| Dozens of `display-metrics-changed` events with nothing changed (macOS) | Normal: wait ~250 ms for the burst to settle, then probe once                                                                                                                                   |
+| Cat sinks into a revealed auto-hidden Dock                              | Its height is estimated as `tilesize` + 26 (macOS 26). Re-measure with auto-hide off if macOS changes the Dock                                                                                  |
+| Blurry pixel art                                                        | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                                                                                                                    |
+| Animation pauses or stutters                                            | `webPreferences: { backgroundThrottling: false }`                                                                                                                                               |
+| Clicks don't reach the cat (Windows)                                    | Don't use `-webkit-app-region: drag`; implement dragging manually                                                                                                                               |
+| Big transparent window blocks clicks behind it                          | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
+| Mac build shared with someone else is blocked                           | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
+| Packaged app shows nothing, `npm start` works                           | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
+| CI lint fails on every file (Windows)                                   | Git checked files out with CRLF line endings: `.gitattributes` with `* text=auto eol=lf`                                                                                                        |
+| CI publish can't find the file it downloaded                            | upload-artifact keeps the folders after a wildcard (`**/x.exe` arrives as `x64/x.exe`): upload an exact path                                                                                    |
+| Cat keeps showing after stopping `npm start`                            | Only `npm` got the stop signal (IDE stop button, closed panel), and Forge doesn't pass it on to Electron. Quit with Ctrl+C in the terminal; clean up with `pkill -f loaf/node_modules/electron` |
 
 ---
 

@@ -12,3 +12,9 @@ export interface Size {
 }
 
 export type Rect = Point & Size;
+
+/** A display's whole area, and the part left over by the menu bar, Dock or taskbar. */
+export interface DisplayArea {
+  bounds: Rect;
+  workArea: Rect;
+}
