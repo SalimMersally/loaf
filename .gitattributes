@@ -1,0 +1,3 @@
+# Keep LF line endings on every OS. Git on Windows would otherwise check files
+# out with CRLF, and the formatter check (oxfmt) would fail on all of them.
+* text=auto eol=lf

@@ -224,14 +224,14 @@ Only while the bar is auto-hidden, poll `screen.getCursorScreenPoint()` (~every 
 
 ## 6. Testing strategy
 
-| When                     | Where                       | How                                                                   |
-| ------------------------ | --------------------------- | --------------------------------------------------------------------- |
-| Every day                | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                      |
-| Every push to `main`     | GitHub Actions              | Builds the Windows `Setup.exe`, downloadable from the run's artifacts |
-| After **M3**             | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?         |
-| After **M4**             | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_  |
-| After **M11** (optional) | Sister's Windows PC         | Click-through around the speech bubble                                |
-| **M13**                  | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar    |
+| When                     | Where                       | How                                                                                           |
+| ------------------------ | --------------------------- | --------------------------------------------------------------------------------------------- |
+| Every day                | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                              |
+| Every push to `main`     | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only), downloadable from the run's artifacts for 7 days |
+| After **M3**             | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                 |
+| After **M4**             | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                          |
+| After **M11** (optional) | Sister's Windows PC         | Click-through around the speech bubble                                                        |
+| **M13**                  | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                            |
 
 The early check after M3 matters: taskbar positioning and z-order are the riskiest Windows-only parts, and finding a problem at the very end would mean rework across milestones.
 
@@ -315,9 +315,22 @@ So it can be controlled (and closed) without a terminal. Comes before the Window
 
 ### M3: Windows build in CI + first check on her PC
 
-- [ ] Add `.github/workflows/build-windows.yml` (see Appendix A)
-- [ ] Push, download `Setup.exe` from the run's artifacts
-- [ ] Install on my sister's PC
+- [x] Add `.github/workflows/build-windows.yml` (see Appendix A): typecheck + lint + make, x64 only, skips docs-only pushes, installers kept 7 days
+- [x] Installer named `Loaf-Setup.exe`; `.gitattributes` keeps LF line endings so the format check passes on Windows
+- [ ] Push, download `Loaf-Setup.exe` from the run's artifacts
+- [ ] Run the checklist below on my sister's PC, then fix what it finds (no speculative Windows fixes before that)
+
+**Checklist on her PC** (about 10 minutes)
+
+1. Note: Windows 10 or 11, display scale (_Settings → System → Display → Scale_), taskbar position, auto-hide on or off
+2. Run `Loaf-Setup.exe`. SmartScreen: _More info → Run anyway_. The cat should appear by itself
+3. The cat sits on the taskbar, centered, paws slightly over its top edge
+4. No Loaf button in the taskbar, and Loaf isn't in Alt+Tab
+5. Click the taskbar, open the Start menu, click other windows: the cat stays visible (note when it goes behind)
+6. Pixels look sharp and even at her scale
+7. Tray icon: find it (maybe in the `^` overflow, drag it out), left click opens the menu, Hide / Show work
+8. Hide the cat, launch Loaf from the Start menu: the cat comes back, still one cat
+9. Quit Loaf from the menu, then uninstall from _Settings → Apps_
 
 **Done when**
 
@@ -512,6 +525,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 | Big transparent window blocks clicks behind it             | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
 | Mac build shared with someone else is blocked              | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
 | Packaged app shows nothing, `npm start` works              | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
+| CI lint fails on every file (Windows)                      | Git checked files out with CRLF line endings: `.gitattributes` with `* text=auto eol=lf`                                                                                                        |
 | Cat keeps showing after stopping `npm start`               | Only `npm` got the stop signal (IDE stop button, closed panel), and Forge doesn't pass it on to Electron. Quit with Ctrl+C in the terminal; clean up with `pkill -f loaf/node_modules/electron` |
 
 ---
@@ -536,38 +550,8 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 
 ## Appendix A: Windows build workflow
 
-`.github/workflows/build-windows.yml`
+The workflow lives in [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml). On every push to `main` that changes more than Markdown files, and from the _Run workflow_ button, a fresh `windows-latest` machine runs:
 
-```yaml
-name: Build Windows installer
+`npm ci` → `npm run typecheck` → `npm run lint` → `npm run make` → upload `Loaf-Setup.exe`
 
-on:
-  push:
-    branches: [main]
-    tags: ['v*']
-  workflow_dispatch:
-
-jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - run: npm test
-
-      - run: npm run make
-
-      - uses: actions/upload-artifact@v5
-        with:
-          name: loaf-windows
-          path: out/make/squirrel.windows/**/*.exe
-```
-
-Download the `.exe` from the workflow run page (_Actions_ tab → run → _Artifacts_). macOS builds stay local, so CI only needs the Windows runner.
+Download it from the workflow run page (_Actions_ tab → run → _Artifacts_; it comes as a zip, and you need to be logged in). Artifacts are kept 7 days; older builds can be remade with the button. A newer push cancels an older build still running. Tag-triggered releases come in M13. macOS builds stay local, so CI only needs the Windows runner.

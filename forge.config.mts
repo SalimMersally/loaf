@@ -11,8 +11,8 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   makers: [
-    // Windows: Setup.exe
-    new MakerSquirrel({}),
+    // Windows: Loaf-Setup.exe
+    new MakerSquirrel({ setupExe: 'Loaf-Setup.exe' }),
     // macOS: a .zip with the .app inside
     new MakerZIP({}, ['darwin']),
   ],
