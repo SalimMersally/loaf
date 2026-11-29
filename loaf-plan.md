@@ -318,7 +318,7 @@ So it can be controlled (and closed) without a terminal. Comes before the Window
 - [x] Add `.github/workflows/build-windows.yml` (see Appendix A): typecheck + lint + make, x64 only, skips docs-only pushes, installers kept 7 days
 - [x] Installer named `Loaf-Setup.exe`; `.gitattributes` keeps LF line endings so the format check passes on Windows
 - [x] Push, download `Loaf-Setup.exe` from the run's artifacts (first run: 1 min 48 s, 148 MB; it's almost all Electron, Loaf's own code is 14 KB)
-- [ ] Publish each build to a _Latest build_ GitHub Release, so any PC can download it without signing in: <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe> (artifacts need a GitHub login and come zipped)
+- [x] Publish each build to a _Latest build_ GitHub Release, so any PC can download it without signing in: <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe> (artifacts need a GitHub login and come zipped)
 - [ ] Run the checklist below on my sister's PC, then fix what it finds (no speculative Windows fixes before that)
 
 **Checklist on her PC** (about 10 minutes)
