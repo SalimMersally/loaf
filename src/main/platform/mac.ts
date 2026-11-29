@@ -4,16 +4,29 @@ import trayIcon1x from '../../../assets/icons/trayTemplate.png';
 import trayIcon2x from '../../../assets/icons/trayTemplate@2x.png';
 import { shownBar } from '../bar/bar';
 import { iconFrom } from './icon';
-import { hiddenDock, watchDockPreferences } from './mac-dock';
+import {
+  dockSpan,
+  dockThickness,
+  readDockSettings,
+  watchDockPreferences,
+} from './mac-dock';
 import type { Platform } from './platform';
 
 export const macPlatform: Platform = {
   async probeBar(display) {
+    const dock = await readDockSettings();
+    // A Dock at the bottom covers only the middle of the edge.
+    const span = dock.edge === 'bottom' ? dockSpan(dock, display) : undefined;
     // The gap at the top is the menu bar, never the Dock.
-    const dock = shownBar(display, 'top');
-    return dock
-      ? { ...dock, autoHides: false }
-      : { ...(await hiddenDock()), autoHides: true };
+    const shown = shownBar(display, 'top');
+    return shown
+      ? { ...shown, autoHides: false, span }
+      : {
+          edge: dock.edge,
+          thickness: dockThickness(dock),
+          autoHides: true,
+          span,
+        };
   },
 
   watchBarSettings(onChange) {

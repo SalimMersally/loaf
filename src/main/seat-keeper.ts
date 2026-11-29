@@ -2,11 +2,15 @@ import { screen } from 'electron';
 
 import { TIMINGS } from '../shared/timings';
 import type { BarInfo } from './bar/bar';
+import type { Point } from './bar/geometry';
 import {
+  alongSeat,
   type CatFootprint,
-  chooseSeat,
-  middleOf,
+  restingSeat,
   type Seat,
+  seatOnShowingBar,
+  spotAlong,
+  spotNear,
 } from './bar/seating';
 import type { CatWindow } from './cat-window';
 import type { Platform } from './platform/platform';
@@ -29,12 +33,15 @@ const AUTO_HIDE = {
 const CHANGE_SETTLE_MS = 250;
 
 /**
- * Keeps the cat seated: probes the bar whenever the screen changes, and
- * follows an auto-hiding bar as it slides in and out.
+ * Keeps the cat seated: probes the bar whenever the screen changes, follows
+ * an auto-hiding bar as it slides in and out, and moves the cat along its
+ * seat when it's dragged. Where the cat sits along its resting seat is
+ * reported through `onPositionChange`, to be saved.
  */
 export class SeatKeeper {
   private bar: BarInfo | undefined;
   private barShowing = false;
+  private dragging = false;
   private cat: CatWindow | undefined;
   private cursorPoll: NodeJS.Timeout | undefined;
   private hopDownTimer: NodeJS.Timeout | undefined;
@@ -43,13 +50,16 @@ export class SeatKeeper {
   constructor(
     private readonly platform: Platform,
     private readonly footprint: CatFootprint,
+    /** Along the resting seat: 0 is its left end, 1 its right end. */
+    private position: number,
+    private readonly onPositionChange: (position: number) => void,
   ) {}
 
-  /** Probes the bar and returns where the cat should sit right now. */
-  async findSeat(): Promise<Seat> {
+  /** Probes the bar and returns where the cat should be right now. */
+  async findSpot(): Promise<Point> {
     const bar = await this.platform.probeBar(screen.getPrimaryDisplay());
     this.bar = bar;
-    return this.seatFor(bar);
+    return this.spotFor(bar);
   }
 
   /** From now on, moves `cat` whenever its seat changes. */
@@ -65,37 +75,79 @@ export class SeatKeeper {
     this.updateCursorPoll();
   }
 
+  /** The cat is being dragged: moves it along its seat, as close to `x` as it can go. */
+  dragTo(x: number): void {
+    if (!this.bar || !this.cat) return;
+    this.dragging = true;
+    const spot = spotNear(this.currentSeat(this.bar), x);
+    this.cat.moveTo(spot);
+    this.position = alongSeat(this.restingSeat(this.bar), spot.x);
+  }
+
+  /** The cat was dropped where it is. */
+  endDrag(): void {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.onPositionChange(this.position);
+  }
+
+  /** Puts the cat back in the middle of its seat. */
+  resetPosition(): void {
+    this.position = 0.5;
+    this.onPositionChange(this.position);
+    this.moveCat();
+  }
+
   private reseatOnceSettled(): void {
     clearTimeout(this.settleTimer);
     this.settleTimer = setTimeout(() => void this.reseat(), CHANGE_SETTLE_MS);
   }
 
   private async reseat(): Promise<void> {
-    await this.findSeat();
+    await this.findSpot();
     this.updateCursorPoll();
     this.moveCat();
   }
 
-  private seatFor(bar: BarInfo): Seat {
-    return chooseSeat(
+  private restingSeat(bar: BarInfo): Seat {
+    return restingSeat(bar, screen.getPrimaryDisplay(), this.footprint);
+  }
+
+  /** The seat on a showing auto-hidden bar, if it slid in under the cat at `catX`. */
+  private seatOnBarUnder(bar: BarInfo, catX: number): Seat | undefined {
+    return seatOnShowingBar(
       bar,
       screen.getPrimaryDisplay(),
       this.footprint,
-      this.barShowing,
+      catX,
     );
   }
 
-  /** Moves the cat to its seat: used when the screen or the bar's settings change. */
-  private moveCat(): void {
-    if (this.bar && this.cat) {
-      this.cat.moveTo(middleOf(this.seatFor(this.bar)));
-    }
+  private currentSeat(bar: BarInfo): Seat {
+    const resting = this.restingSeat(bar);
+    if (!this.barShowing) return resting;
+    const restingX = spotAlong(resting, this.position).x;
+    return this.seatOnBarUnder(bar, restingX) ?? resting;
   }
 
-  /** Jumps the cat to its seat: used when an auto-hidden bar slides in or out. */
+  /** Where the cat should be: its resting spot, or straight above it on a showing bar. */
+  private spotFor(bar: BarInfo): Point {
+    const resting = spotAlong(this.restingSeat(bar), this.position);
+    const onBar = this.barShowing
+      ? this.seatOnBarUnder(bar, resting.x)
+      : undefined;
+    return onBar ? spotNear(onBar, resting.x) : resting;
+  }
+
+  /** Moves the cat to its spot: used when the screen or the bar's settings change. */
+  private moveCat(): void {
+    if (this.bar && this.cat) this.cat.moveTo(this.spotFor(this.bar));
+  }
+
+  /** Jumps the cat to its spot: used when an auto-hidden bar slides in or out. */
   private jumpCat(): void {
     if (this.bar && this.cat) {
-      this.cat.jumpTo(middleOf(this.seatFor(this.bar)), TIMINGS.hopMs);
+      this.cat.jumpTo(this.spotFor(this.bar), TIMINGS.hopMs);
     }
   }
 
@@ -113,17 +165,22 @@ export class SeatKeeper {
 
   /**
    * The bar slides in when the mouse touches the bottom edge, and away once
-   * the mouse leaves it. The cat follows, a little after the mouse leaves.
+   * the mouse leaves it. The cat follows, a little after the mouse leaves,
+   * but only if the bar slid in under it, and never in the middle of a drag.
    */
   private checkCursor(): void {
-    if (!this.bar) return;
+    if (!this.bar || this.dragging) return;
     const display = screen.getPrimaryDisplay();
     const mouse = screen.getCursorScreenPoint();
     if (screen.getDisplayNearestPoint(mouse).id !== display.id) return;
 
     const fromBottom = display.bounds.y + display.bounds.height - mouse.y;
     if (!this.barShowing) {
-      if (fromBottom <= AUTO_HIDE.revealZonePx) this.setBarShowing(true);
+      const restingX = spotAlong(this.restingSeat(this.bar), this.position).x;
+      const revealed = fromBottom <= AUTO_HIDE.revealZonePx;
+      if (revealed && this.seatOnBarUnder(this.bar, restingX)) {
+        this.setBarShowing(true);
+      }
     } else if (fromBottom <= this.bar.thickness) {
       this.cancelHopDown();
     } else {

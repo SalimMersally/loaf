@@ -2,12 +2,20 @@ import type { DisplayArea } from './geometry';
 
 export type Edge = 'bottom' | 'left' | 'right' | 'top';
 
+/** A horizontal stretch of the screen, from `minX` to `maxX`. */
+export interface Span {
+  minX: number;
+  maxX: number;
+}
+
 /** What Loaf knows about the bar: the Windows taskbar or the macOS Dock. */
 export interface BarInfo {
   edge: Edge;
   autoHides: boolean;
   /** How thick the bar is while it's shown, in DIPs. */
   thickness: number;
+  /** The part of the edge the bar covers once shown, when that isn't all of it (the macOS Dock). */
+  span?: Span;
 }
 
 /** The part of a bar that the screen's geometry can show: where it is and how thick. */

@@ -11,6 +11,12 @@ const api: LoafApi = {
     // back into Electron.
     ipcRenderer.on(CHANNELS.hop, () => listener());
   },
+  dragTo(x) {
+    ipcRenderer.send(CHANNELS.dragTo, x);
+  },
+  dragEnded() {
+    ipcRenderer.send(CHANNELS.dragEnded);
+  },
 };
 
 contextBridge.exposeInMainWorld('loaf', api);

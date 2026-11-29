@@ -61,4 +61,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M7 (Random life) done. Next: M8 (Drag along the bar and remember position).
+M8 (Drag along the bar and remember position) done. Open: the Dock span is only a lower bound (exact via Accessibility, or a better estimate?). Next: M9 (Settings window).

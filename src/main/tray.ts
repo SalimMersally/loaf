@@ -10,6 +10,7 @@ export class LoafTray {
   constructor(
     platform: Platform,
     private readonly cat: CatWindow,
+    private readonly resetPosition: () => void,
   ) {
     this.tray = new Tray(platform.trayIcon());
     this.tray.setToolTip('Loaf');
@@ -27,6 +28,7 @@ export class LoafTray {
       this.cat.isShown
         ? { label: 'Hide Loaf', click: () => this.cat.hide() }
         : { label: 'Show Loaf', click: () => this.cat.show() },
+      { label: 'Reset Position', click: () => this.resetPosition() },
       { type: 'separator' },
       { label: 'Quit Loaf', click: () => app.quit() },
     ];

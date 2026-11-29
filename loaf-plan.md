@@ -202,7 +202,7 @@ function chooseSeat(
 ): Seat;
 ```
 
-`chooseSeat` is a pure function holding every row of the table above. The OS adapters' `probeBar()` translate OS facts into a `BarInfo` (an anti-corruption layer), so the domain only speaks "bar" and "seat". The Dock's exact span (`span?: Rect`) joins `BarInfo` in M8, when the cat can move along the bar.
+`chooseSeat` is a pure function holding every row of the table above. The OS adapters' `probeBar()` translate OS facts into a `BarInfo` (an anti-corruption layer), so the domain only speaks "bar" and "seat". Since M8, `BarInfo` also has `span?: { minX, maxX }`: the part of the edge a shown bar covers, when it isn't the whole edge (the macOS Dock).
 
 ### Detecting the bar (`probeBar` adapters)
 
@@ -441,18 +441,24 @@ Result on the Mac (with test timings): blinks every 3–8 s, stretches, blinks i
 
 ### M8: Drag along the bar and remember position
 
-- [ ] Mouse down + move in the renderer → send the new x over IPC; main moves the window with **y locked** to the current seat
-- [ ] **Spike (moved from M4):** the Dock's span via GUI scripting through System Events (`position` / `size` of `list 1` of process `"Dock"`), which needs the Accessibility permission; conservative centered span when denied. The Dock's width changes as apps open and close, so re-probe it every few seconds
-- [ ] Clamp x to the seat's `minX` / `maxX` (so on a partial Dock, it stops at the Dock's ends)
-- [ ] Tell click from drag (moved more than ~4 px = drag, no reaction)
-- [ ] **Reset position** in the tray menu (moved here from M2: nothing moves the cat before dragging)
-- [ ] `config.ts`: save position to `config.json` on drop (as a fraction along the seat, so it survives Dock size changes); restore on startup
-- [ ] ⚠️ Don't use CSS `-webkit-app-region: drag`. On Windows, drag regions swallow mouse clicks, so the cat can't be clicked anymore. (It may seem fine on the Mac, which is exactly why to avoid it.)
+- [x] First page → main IPC: `window.loaf.dragTo(x)` and `dragEnded()`. Main validates every message (the page is the less trusted side) and only listens to the cat's own window
+- [x] Drag in screen coordinates (`screenX`, pointer capture keeps events coming outside the small window); moving more than 4 px is a drag, otherwise releasing is a click. Main clamps x to the seat and keeps y locked to it
+- [x] Position saved as a fraction along the resting seat (0 = left end, 1 = right end), so it survives screen and Dock changes. A hop keeps x where it is, clamped onto the bar
+- [x] `config.ts`: `config.json` in `userData`, validated on read (missing or odd → defaults), written atomically (temp file + rename). Only `position` for now; settings come in M9
+- [x] Dock span without the Accessibility permission: a lower bound from the Dock's saved contents (pinned apps + folders + Finder + Trash, × icon size, centred). Unpinned open apps only make the Dock wider, so the cat never ends past the Dock's ends. Re-read when the Dock's preferences change (already watched). Windows: the taskbar spans the whole width
+- [x] An auto-hidden Dock makes the cat jump only if it slides in under the cat; no hops while dragging
+- [x] **Reset position** in the tray menu (moved here from M2) → the middle
+- [x] Dragging doesn't change the cat's mood (a sleeping cat stays asleep), but counts as interaction for the sleep countdown
+- [x] ⚠️ Don't use CSS `-webkit-app-region: drag`. On Windows, drag regions swallow mouse clicks, so the cat can't be clicked anymore. (It may seem fine on the Mac, which is exactly why to avoid it.)
 
 **Done when**
 
 - The cat slides anywhere along its seat and stays there after a restart
-- Clicks still trigger the reaction
+- Clicks still trigger the reaction, drags don't
+- With an auto-hidden Dock, a cat parked away from the Dock stays on the floor when the Dock slides in
+- Reset position puts it back in the middle
+
+Result on the Mac: drags follow the mouse along the floor, clicks still hop, a cat parked away from the Dock stays down when it slides in, the position survives a restart. The Dock span is a lower bound, so near the Dock's ends the cat stops short (running apps that aren't pinned, and the real icon spacing of ~61 pt, aren't counted).
 
 ---
 

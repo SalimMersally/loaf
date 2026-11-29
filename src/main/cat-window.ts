@@ -1,4 +1,4 @@
-import { BrowserWindow } from 'electron';
+import { BrowserWindow, type IpcMainEvent, ipcMain } from 'electron';
 import path from 'node:path';
 
 import { CHANNELS } from '../shared/loaf-api';
@@ -92,10 +92,38 @@ export class CatWindow {
     }, MOTION_STEP_MS);
   }
 
+  /**
+   * Calls `listener` with the x the page wants the cat's left edge at, while
+   * the cat is dragged. The page is the less trusted side: only this window's
+   * own page counts, and only with a real number.
+   */
+  onDragTo(listener: (x: number) => void): void {
+    ipcMain.on(CHANNELS.dragTo, (event, x: unknown) => {
+      if (
+        this.isOwnPage(event) &&
+        typeof x === 'number' &&
+        Number.isFinite(x)
+      ) {
+        listener(x);
+      }
+    });
+  }
+
+  /** Calls `listener` when the page says the drag is over. */
+  onDragEnd(listener: () => void): void {
+    ipcMain.on(CHANNELS.dragEnded, (event) => {
+      if (this.isOwnPage(event)) listener();
+    });
+  }
+
   /** Calls `listener` every time the cat is shown or hidden. */
   onShownChange(listener: () => void): void {
     this.window.on('show', listener);
     this.window.on('hide', listener);
+  }
+
+  private isOwnPage(event: IpcMainEvent): boolean {
+    return event.sender === this.window.webContents;
   }
 
   private stopMotion(): void {
