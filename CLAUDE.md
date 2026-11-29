@@ -55,10 +55,12 @@ npm run package     # build the .app / .exe without an installer, in out/
 npm run make        # build installers (Windows .exe in CI, macOS .zip locally)
 ```
 
+The cat's art is drawn from parameters in `tools/art/cat_art.py`; `python3 tools/art/export.py` (needs Pillow) writes the strips and `sprites.json` into `assets/sprites/`. Skins are colours only, in `src/shared/skins.ts`.
+
 Every push to `main` that changes code builds the Windows installer in CI and publishes it to the _Latest build_ release: <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe>. Use `[skip ci]` in the commit message when a non-Markdown change doesn't need a new build.
 
 Run `typecheck` and `lint` before every commit. When a change touches how the page loads assets or files, also check the packaged app (`npm run package`), not just `npm start`.
 
 ## Status
 
-M9 (Settings window) done. Next: M10 (Skins).
+M10 (Skins and the new art) done. Next: M11 (Little notes).

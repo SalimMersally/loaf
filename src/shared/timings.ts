@@ -9,8 +9,12 @@ export interface Between {
 export const TIMINGS = {
   /** How often the cat blinks. */
   blinkEvery: { min: 3_000, max: 8_000 } satisfies Between,
-  /** How often it stretches. */
-  stretchEvery: { min: 60_000, max: 180_000 } satisfies Between,
+  /** How often it looks around. */
+  lookEvery: { min: 20_000, max: 60_000 } satisfies Between,
+  /** How often it grooms a paw. */
+  groomEvery: { min: 60_000, max: 240_000 } satisfies Between,
+  /** How often it yawns. */
+  yawnEvery: { min: 120_000, max: 300_000 } satisfies Between,
   /** It falls asleep after this long without a click. */
   sleepAfterMs: 5 * 60_000,
   /** How long a jump onto or off an auto-hidden bar takes. */

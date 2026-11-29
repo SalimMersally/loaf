@@ -57,3 +57,13 @@ h2 {
 .buttons button {
   flex: 1;
 }
+
+select {
+  width: 100%;
+}
+
+/* The moves in two columns. */
+.moves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}

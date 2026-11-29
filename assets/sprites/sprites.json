@@ -1,0 +1,75 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 40,
+  "pawOverlap": 2,
+  "slots": {
+    "base": "#f2f0ec",
+    "patches": "#c8844a",
+    "points": "#9c6038",
+    "mask": "#e6d2bc",
+    "chest": "#fffdf8",
+    "eyes": "#2a2a48"
+  },
+  "animations": {
+    "idle": {
+      "file": "idle.png",
+      "frames": 12,
+      "fps": 3,
+      "loop": true
+    },
+    "blink": {
+      "file": "blink.png",
+      "frames": 3,
+      "fps": 12,
+      "loop": false
+    },
+    "look": {
+      "file": "look.png",
+      "frames": 9,
+      "fps": 4,
+      "loop": false
+    },
+    "groom": {
+      "file": "groom.png",
+      "frames": 8,
+      "fps": 6,
+      "loop": false
+    },
+    "yawn": {
+      "file": "yawn.png",
+      "frames": 6,
+      "fps": 5,
+      "loop": false
+    },
+    "stretch": {
+      "file": "stretch.png",
+      "frames": 7,
+      "fps": 6,
+      "loop": false
+    },
+    "sleep": {
+      "file": "sleep.png",
+      "frames": 8,
+      "fps": 2,
+      "loop": true
+    },
+    "happy": {
+      "file": "happy.png",
+      "frames": 8,
+      "fps": 10,
+      "loop": false
+    },
+    "jump": {
+      "file": "jump.png",
+      "frames": 6,
+      "fps": 12,
+      "loop": false
+    },
+    "walk": {
+      "file": "walk.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

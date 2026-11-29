@@ -7,7 +7,7 @@ import {
   pixelScale,
   type Settings,
 } from '../shared/settings';
-import { defaultSkin } from '../shared/skin';
+import { sprites } from '../shared/sprites';
 import type { CatFootprint } from './bar/seating';
 import { CatWindow } from './cat-window';
 import { ConfigFile } from './config';
@@ -25,12 +25,11 @@ let tray: LoafTray | undefined;
 
 /** The cat's size on screen, for the size chosen in the settings. */
 function footprintFor(size: number, platform: Platform): CatFootprint {
-  const skin = defaultSkin;
   const scale = pixelScale(size);
   return {
-    width: skin.frameWidth * scale,
-    height: skin.frameHeight * scale,
-    pawOverlap: platform.pawsCanOverlapBar ? skin.pawOverlap * scale : 0,
+    width: sprites.frameWidth * scale,
+    height: sprites.frameHeight * scale,
+    pawOverlap: platform.pawsCanOverlapBar ? sprites.pawOverlap * scale : 0,
   };
 }
 

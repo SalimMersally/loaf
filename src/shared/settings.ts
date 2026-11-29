@@ -2,19 +2,34 @@
 // pages. One set of rules checks it, whether it comes from config.json or
 // from the settings page.
 
+import { DEFAULT_SKIN, isSkinId, type SkinId } from './skins';
+
 export interface Settings {
   /** 1 (small), 2 (medium) or 3 (large). See pixelScale(). */
   size: number;
   /** Where the cat sits along its seat: 0 is the left end, 1 the right end. */
   position: number;
+  /** Which of the skins the cat wears. */
+  skin: SkinId;
   /** Which spontaneous moves the cat makes. */
-  moves: { blink: boolean; stretch: boolean; sleep: boolean };
+  moves: Record<Move, boolean>;
 }
+
+/** The moves the cat makes on its own, which the settings can turn off. */
+export const MOVES = ['blink', 'look', 'groom', 'yawn', 'sleep'] as const;
+export type Move = (typeof MOVES)[number];
 
 export const DEFAULT_SETTINGS: Settings = {
   size: 2,
   position: 1,
-  moves: { blink: true, stretch: true, sleep: true },
+  skin: DEFAULT_SKIN,
+  moves: {
+    blink: true,
+    look: true,
+    groom: true,
+    yawn: true,
+    sleep: true,
+  },
 };
 
 /** The allowed values for each number, which the settings page's slider uses too. */
@@ -45,11 +60,10 @@ export function parseSettings(
   return {
     size: Math.round(numberIn(value.size, RANGES.size, fallback.size)),
     position: numberIn(value.position, RANGES.position, fallback.position),
-    moves: {
-      blink: booleanOr(moves.blink, fallback.moves.blink),
-      stretch: booleanOr(moves.stretch, fallback.moves.stretch),
-      sleep: booleanOr(moves.sleep, fallback.moves.sleep),
-    },
+    skin: isSkinId(value.skin) ? value.skin : fallback.skin,
+    moves: Object.fromEntries(
+      MOVES.map((move) => [move, booleanOr(moves[move], fallback.moves[move])]),
+    ) as Record<Move, boolean>,
   };
 }
 

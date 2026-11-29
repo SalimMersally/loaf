@@ -1,10 +1,12 @@
-import type { AnimationName } from '../../shared/skin';
+import type { AnimationName } from '../../shared/sprites';
 
 /** What the cat is doing. */
 export type CatState =
   | 'idle'
   | 'blinking'
-  | 'stretching'
+  | 'looking'
+  | 'grooming'
+  | 'yawning'
   | 'reacting'
   | 'sleeping'
   | 'wakingUp'
@@ -15,7 +17,9 @@ export type CatEvent =
   | 'clicked'
   | 'animationEnded'
   | 'blinkDue'
-  | 'stretchDue'
+  | 'lookDue'
+  | 'groomDue'
+  | 'yawnDue'
   | 'sleepy'
   | 'hopped';
 
@@ -33,7 +37,9 @@ const BEHAVIOUR: Record<
     on: {
       clicked: 'reacting',
       blinkDue: 'blinking',
-      stretchDue: 'stretching',
+      lookDue: 'looking',
+      groomDue: 'grooming',
+      yawnDue: 'yawning',
       sleepy: 'sleeping',
       hopped: 'hopping',
     },
@@ -47,8 +53,27 @@ const BEHAVIOUR: Record<
       hopped: 'hopping',
     },
   },
-  stretching: {
-    plays: 'stretch',
+  // Looking around, grooming and yawning: short moves, like a blink.
+  looking: {
+    plays: 'look',
+    on: {
+      animationEnded: 'idle',
+      clicked: 'reacting',
+      sleepy: 'sleeping',
+      hopped: 'hopping',
+    },
+  },
+  grooming: {
+    plays: 'groom',
+    on: {
+      animationEnded: 'idle',
+      clicked: 'reacting',
+      sleepy: 'sleeping',
+      hopped: 'hopping',
+    },
+  },
+  yawning: {
+    plays: 'yawn',
     on: {
       animationEnded: 'idle',
       clicked: 'reacting',
@@ -64,7 +89,7 @@ const BEHAVIOUR: Record<
     plays: 'sleep',
     on: { clicked: 'wakingUp', hopped: 'hopping' },
   },
-  // A cat stretches when it wakes up.
+  // The only time the cat stretches: when it wakes up.
   wakingUp: {
     plays: 'stretch',
     on: { animationEnded: 'idle', hopped: 'hopping' },

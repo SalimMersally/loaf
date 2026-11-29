@@ -125,7 +125,8 @@ loaf/
 │   │   ├── cat-preload.ts      # window.loaf for the cat's page     (M7)
 │   │   └── settings-preload.ts # window.loafSettings for the settings page (M9)
 │   ├── shared/                 # used by main and the pages
-│   │   ├── skin.ts             #   skin.json types                  (M5)
+│   │   ├── sprites.ts          #   sprites.json types               (M10)
+│   │   ├── skins.ts            #   the skins: a colour per slot     (M10)
 │   │   ├── timings.ts          #   behaviour timings                (M7)
 │   │   ├── settings.ts         #   Settings: type, defaults, ranges, validation (M9)
 │   │   ├── channels.ts         #   IPC channel names                (M9)
@@ -134,15 +135,17 @@ loaf/
 │   └── renderer/
 │       ├── cat/                # the cat's page
 │       │   ├── renderer.ts     #   composition root                 (M5)
-│       │   ├── skin-images.ts  #   the skin's PNG strips, bundled by Vite (M5)
+│       │   ├── sprite-images.ts #  the PNG strips, bundled by Vite, painted per skin (M10)
+│       │   ├── recolor.ts      #   key colour → skin colour          (M10)
 │       │   ├── animator.ts     #   plays a strip: which frame, when the next is due (M5)
 │       │   ├── cat-canvas.ts   #   draws one frame, crisp at any display scale (M5)
 │       │   ├── cat-brain.ts    #   the cat's state machine          (M6)
 │       │   ├── life-clock.ts   #   random blinks, stretches, sleep  (M7)
 │       │   └── pointer.ts      #   click vs drag, hover cursor      (M8)
 │       └── settings/           # the settings page                  (M9)
+├── tools/art/                  # draws the cat, exports the strips (M10)
 ├── assets/
-│   ├── skins/default/          # sprite strips + skin.json
+│   ├── sprites/                # the strips + sprites.json         (M10)
 │   └── icons/                  # app icons, tray icons (incl. macOS template image)
 ├── index.html                  # the cat's page
 ├── settings.html               # the settings page                  (M9)
@@ -264,25 +267,36 @@ The early check after M3 matters: taskbar positioning and z-order are the riskie
 
 ---
 
-## 7. Sprite conventions
+## 7. Sprites and skins
 
-- Every frame in a skin has the **same size** (default 32×32).
-- One PNG per animation, frames laid out **left to right**.
-- File name = animation name: `idle.png`, `blink.png`, `happy.png`, `stretch.png`, `sleep.png`, `jump.png`, `walk.png`.
-- Each skin has a `skin.json`. It's the single source of truth for both processes: main reads the frame size and `pawOverlap` to size and seat the window, the renderer reads the animations. Vite bundles it into both builds. It only lists animations that exist; each milestone adds the ones it draws (M6 `happy`, M7 `blink`, `stretch`, `sleep`, `jump`, M12 `walk`), along with fields like `loop` once something needs them:
+**Sprites** are the drawing; **skins** are the colours. Every skin is the same cat in a different coat.
+
+- The cat is drawn from parameters by `tools/art/cat_art.py` (front view sitting, side view for walk and stretch, side loaf for sleep). `python3 tools/art/export.py` (needs Pillow) writes the strips and `sprites.json` into `assets/sprites/`. Changing a pose = changing a parameter and re-exporting.
+- Every frame is **32 × 40**, the cat on the bottom row. One PNG per animation, frames **left to right**, file name = animation name.
+- Ten animations: `idle`, `blink`, `look`, `groom`, `yawn`, `stretch`, `sleep`, `happy`, `jump`, `walk` (side view, for M12).
+- The strips use one **key colour** per slot: base, patches, points (ears, tail), mask, chest, eyes. `sprites.json` lists them. Outline, blush, pink, tongue, heart and "z" are fixed colours.
+- A skin (`src/shared/skins.ts`) gives a colour per slot. The cat's page recolours each strip once (key colour → the skin's colour) and redraws: switching is instant, no reload, no resize.
+- `sprites.json` is the single source of truth for both processes: main reads the frame size and `pawOverlap`, the renderer reads the animations. Vite bundles it into both builds, typed as `Sprites`.
+- Drawing by hand later (Piskel): use exactly the key colours from `sprites.json` for the slots.
 
 ```json
 {
   "frameWidth": 32,
-  "frameHeight": 32,
+  "frameHeight": 40,
   "pawOverlap": 2,
+  "slots": {
+    "base": "#f2f0ec",
+    "patches": "#c8844a",
+    "points": "#9c6038",
+    "mask": "#e6d2bc",
+    "chest": "#fffdf8",
+    "eyes": "#2a2a48"
+  },
   "animations": {
-    "idle": { "file": "idle.png", "frames": 12, "fps": 3 }
+    "idle": { "file": "idle.png", "frames": 12, "fps": 3, "loop": true }
   }
 }
 ```
-
-- Swapping art never needs code: replace the strip, update its numbers in `skin.json`.
 
 ---
 
@@ -503,18 +517,28 @@ Result on the Mac: every setting applies live and survives a restart; no `config
 
 ---
 
-### M10: Skins (customize the shape)
+### M10: Skins (colours) and the new art
 
-- [ ] A skin = a folder with sprite strips + `skin.json`
-- [ ] Skin dropdown in Settings, switches live
-- [ ] Missing animation in a skin → that move is simply skipped (missing `jump` → plain move)
-- [ ] Make a second skin (recoloring in Piskel is a cheap win)
-- [ ] Stretch: also load skins from a folder in `userData`, so new skins can be added without rebuilding
+The shape never changes between skins, only the colours. So a skin is a colour palette, and the art is drawn once.
+
+- [x] New art, drawn from scratch: four takes on a shaded tabby loaf were rejected; the chosen design (Option A) is a clean, cute front-facing sitting cat (thick outline, flat colours, pink blush) in the style of a reference picture, plus a side view for the stretch (the classic "front legs forward, rear up" pose from a reference silhouette) and the walk, and a side loaf for sleep. The reference pictures were stock / clipart, so nothing is copied
+- [x] `tools/art/`: the parametric cat (`cat_art.py`) and the exporter (`export.py`), committed so the art can be changed and re-exported
+- [x] Ten animations: idle, blink, look, groom, yawn, stretch, sleep, happy, jump, walk (M12). The frame grows to 32 × 40 to leave room above the sitting cat
+- [x] Naming: **sprites** are the drawing (`assets/sprites/`, `sprites.json`, `src/shared/sprites.ts`), **skins** are the colours (`src/shared/skins.ts`: a typed registry)
+- [x] Six colour slots, so one drawing makes many coats: base, patches, points, mask, chest, eyes
+- [x] Skins: calico (default), orange tabby, grey, Siamese, tuxedo, black
+- [x] The cat's page recolours each strip once per skin and switches in place: no reload, no resize
+- [x] Settings: a Skin dropdown and five moves (blink, look around, groom, yawn, sleep); the `skin` setting is checked against the registry (unknown → default)
+- [x] New moves in the brain and life clock: look around (every 20–60 s), groom (1–4 min), yawn (2–5 min)
+- [x] The stretch only happens when the cat wakes up: while awake it blinks, looks around, grooms and yawns (the random stretch from M7 is removed)
+- [x] Skins from a folder on disk, or a colour picker: backlog
 
 **Done when**
 
-- Switching skins works live
-- A skin with only `idle` still works
+- Switching skins works live and survives a restart
+- The new art plays every animation, crisp at every size
+
+Result on the Mac: every animation plays, all six skins switch live, the new moves happen on their own and can be turned off; dev and packaged builds run without errors.
 
 ---
 

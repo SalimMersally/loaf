@@ -10,6 +10,11 @@
   <body>
     <main>
       <section>
+        <h2>Skin</h2>
+        <select id="skin"></select>
+      </section>
+
+      <section>
         <h2>Size</h2>
         <label class="row">
           <input type="range" id="size" />
@@ -28,13 +33,7 @@
 
       <section>
         <h2>Moves</h2>
-        <label class="check"><input type="checkbox" id="blink" /> Blinks</label>
-        <label class="check">
-          <input type="checkbox" id="stretch" /> Stretches
-        </label>
-        <label class="check">
-          <input type="checkbox" id="sleep" /> Falls asleep
-        </label>
+        <div id="moves" class="moves"></div>
       </section>
     </main>
     <script type="module" src="./src/renderer/settings/settings.ts"></script>

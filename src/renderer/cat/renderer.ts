@@ -1,30 +1,43 @@
 // The cat window's page. Like main.ts on the other side, it only wires the
 // pieces together: clicks and the life clock send events to the brain, the
-// brain picks an animation, the animator plays it on the canvas. Drags go to
-// main, which moves the window.
-import { type AnimationName, defaultSkin } from '../../shared/skin';
+// brain picks an animation, the animator plays it on the canvas in the
+// chosen skin. Drags go to main, which moves the window.
+import type { Settings } from '../../shared/settings';
+import { SKINS } from '../../shared/skins';
+import { type AnimationName, sprites } from '../../shared/sprites';
 import { Animator } from './animator';
 import { CatBrain, type CatEvent } from './cat-brain';
 import { CatCanvas } from './cat-canvas';
 import { LifeClock } from './life-clock';
 import { handlePointer } from './pointer';
-import { loadStrips } from './skin-images';
+import { loadStrips, paint } from './sprite-images';
+
+/** The first settings from main, so the cat appears in its skin straight away. */
+function firstSettings(): Promise<Settings> {
+  return new Promise((resolve) => window.loaf.onSettingsChange(resolve));
+}
 
 async function start(): Promise<void> {
   const canvasElement = document.querySelector<HTMLCanvasElement>('#cat');
   if (!canvasElement) throw new Error('The page has no #cat canvas');
 
-  const skin = defaultSkin;
-  const strips = await loadStrips(skin);
-  const canvas = new CatCanvas(canvasElement, skin);
+  const [strips, settings] = await Promise.all([
+    loadStrips(sprites),
+    firstSettings(),
+  ]);
+  let skin = settings.skin;
+  let painted = paint(strips, sprites, SKINS[skin]);
+
+  const canvas = new CatCanvas(canvasElement, sprites);
   const animator = new Animator();
   const brain = new CatBrain();
   const life = new LifeClock(tell);
+  life.apply(settings);
 
   function play(name: AnimationName): void {
     animator.play(
-      skin.animations[name],
-      (frame) => canvas.draw(strips[name], frame),
+      sprites.animations[name],
+      (frame) => canvas.draw(painted[name], frame),
       () => tell('animationEnded'),
     );
   }
@@ -51,8 +64,15 @@ async function start(): Promise<void> {
   // Main tells us when the cat jumps onto or off an auto-hidden bar.
   window.loaf.onHop(() => tell('hopped'));
 
-  // Which moves are on is this page's part of the settings.
-  window.loaf.onSettingsChange((settings) => life.apply(settings));
+  // This page's part of the settings: which moves are on, and the skin.
+  window.loaf.onSettingsChange((changed) => {
+    life.apply(changed);
+    if (changed.skin !== skin) {
+      skin = changed.skin;
+      painted = paint(strips, sprites, SKINS[skin]);
+      play(brain.animation); // shows the new coat at once
+    }
+  });
 
   // A new size resizes the window: draw at the new size right away.
   window.addEventListener('resize', () => canvas.redraw());

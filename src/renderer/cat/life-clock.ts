@@ -1,9 +1,14 @@
-import { DEFAULT_SETTINGS, type Settings } from '../../shared/settings';
+import {
+  DEFAULT_SETTINGS,
+  type Move,
+  type Settings,
+} from '../../shared/settings';
 import { type Between, TIMINGS } from '../../shared/timings';
 import type { CatEvent } from './cat-brain';
 
 /**
- * The cat's spontaneous life: blinks and stretches at random times, and
+ * The cat's spontaneous life: blinks, looks around, grooms and yawns at
+ * random times, and
  * getting sleepy when nobody clicks it for a while. This is the only place
  * with randomness. It just suggests events; the brain decides whether they
  * fit what the cat is doing right now. Moves turned off in the settings are
@@ -19,8 +24,10 @@ export class LifeClock {
   ) {}
 
   start(): void {
-    this.repeat('blinkDue', TIMINGS.blinkEvery, () => this.moves.blink);
-    this.repeat('stretchDue', TIMINGS.stretchEvery, () => this.moves.stretch);
+    this.repeat('blink', 'blinkDue', TIMINGS.blinkEvery);
+    this.repeat('look', 'lookDue', TIMINGS.lookEvery);
+    this.repeat('groom', 'groomDue', TIMINGS.groomEvery);
+    this.repeat('yawn', 'yawnDue', TIMINGS.yawnEvery);
     this.restartSleepCountdown();
   }
 
@@ -44,13 +51,13 @@ export class LifeClock {
 
   /**
    * Suggests `event` again and again, each time after a new random wait,
-   * whenever `enabled()` says that move is on.
+   * while `move` is turned on in the settings.
    */
-  private repeat(event: CatEvent, wait: Between, enabled: () => boolean): void {
+  private repeat(move: Move, event: CatEvent, wait: Between): void {
     const ms = wait.min + this.random() * (wait.max - wait.min);
     setTimeout(() => {
-      if (enabled()) this.tell(event);
-      this.repeat(event, wait, enabled);
+      if (this.moves[move]) this.tell(event);
+      this.repeat(move, event, wait);
     }, ms);
   }
 }
