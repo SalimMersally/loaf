@@ -2,7 +2,11 @@ import { app } from 'electron';
 import started from 'electron-squirrel-startup';
 import path from 'node:path';
 
-import { pixelScale, type Settings } from '../shared/settings';
+import {
+  DEFAULT_SETTINGS,
+  pixelScale,
+  type Settings,
+} from '../shared/settings';
 import { defaultSkin } from '../shared/skin';
 import type { CatFootprint } from './bar/seating';
 import { CatWindow } from './cat-window';
@@ -71,7 +75,8 @@ async function start(): Promise<void> {
 
   const settingsWindow = new SettingsWindow(platform, settings);
   tray = new LoafTray(platform, cat, {
-    resetPosition: () => settings.update({ position: 0.5 }),
+    resetPosition: () =>
+      settings.update({ position: DEFAULT_SETTINGS.position }),
     openSettings: () => settingsWindow.open(),
   });
 
