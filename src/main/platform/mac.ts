@@ -24,6 +24,11 @@ export const macPlatform: Platform = {
     // Let the paws hang over the Dock: by default macOS pushes windows back
     // inside the screen.
     enableLargerThanScreen: true,
+    // The cat's window is never active, and macOS would otherwise spend the
+    // first click on activating it instead of passing it to the page.
+    acceptFirstMouse: true,
+    // A non-activating panel: clicking it doesn't make Loaf the active app.
+    type: 'panel',
   },
 
   // The cat's window level is above the Dock's, so the paws always stay on top.

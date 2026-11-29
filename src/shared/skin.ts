@@ -8,7 +8,12 @@ export interface Animation {
   file: string;
   frames: number;
   fps: number;
+  /** Loops forever (idle), or plays once and ends (a reaction). */
+  loop: boolean;
 }
+
+/** The animations a skin can have. Each milestone adds the ones it uses. */
+export type AnimationName = 'idle' | 'happy';
 
 export interface Skin {
   /** Size of every frame, in sprite pixels. */
@@ -16,9 +21,7 @@ export interface Skin {
   frameHeight: number;
   /** How many sprite pixels at the bottom may hang over the bar. */
   pawOverlap: number;
-  animations: {
-    idle: Animation;
-  };
+  animations: Record<AnimationName, Animation>;
 }
 
 // Typed as Skin, so a skin.json missing a field fails the build.

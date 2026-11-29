@@ -22,6 +22,9 @@ export class CatWindow {
       transparent: true,
       resizable: false,
       hasShadow: false,
+      // Clicking the cat must not take keyboard focus from the app you're
+      // typing in. Clicks still reach the page.
+      focusable: false,
       // Shown once the page has painted (below), so there's no empty flash.
       show: false,
     });

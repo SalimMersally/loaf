@@ -12,7 +12,8 @@ export class CatCanvas {
     private readonly canvas: HTMLCanvasElement,
     private readonly skin: Skin,
   ) {
-    const context = canvas.getContext('2d');
+    // willReadFrequently: hit-testing reads pixels back on every mouse move.
+    const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('This browser has no 2D canvas');
     this.context = context;
   }
@@ -37,6 +38,22 @@ export class CatCanvas {
       width,
       height,
     );
+  }
+
+  /**
+   * Whether the point (in CSS pixels from the canvas's top-left corner) is on
+   * the cat itself rather than on a transparent part of the frame.
+   */
+  isCatAt(x: number, y: number): boolean {
+    const scale = this.canvas.width / this.canvas.clientWidth;
+    const pixel = this.context.getImageData(
+      Math.floor(x * scale),
+      Math.floor(y * scale),
+      1,
+      1,
+    );
+    const alpha = pixel.data[3];
+    return alpha > 0;
   }
 
   /** Checked on every draw: the display's scale can change while Loaf runs. */

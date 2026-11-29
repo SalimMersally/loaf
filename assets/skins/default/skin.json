@@ -3,6 +3,7 @@
   "frameHeight": 32,
   "pawOverlap": 2,
   "animations": {
-    "idle": { "file": "idle.png", "frames": 12, "fps": 3 }
+    "idle": { "file": "idle.png", "frames": 12, "fps": 3, "loop": true },
+    "happy": { "file": "happy.png", "frames": 8, "fps": 10, "loop": false }
   }
 }

@@ -382,15 +382,16 @@ Everything in section 5.
 
 ### M6: Click reaction and the cat's brain
 
-- [ ] Draw the `happy` strip (little jump, purr, heart…)
-- [ ] `cat-brain.ts`: a small state machine
-- [ ] Decide what spam-clicking does (ignore while reacting, or restart the reaction)
-- [ ] `cursor: pointer` over the cat
-- [ ] Windows: clicking the cat shouldn't take focus from the app she's typing in (non-focusable cat window), while clicks still reach the cat
+- [x] Placeholder `happy` strip: a 3 px hop with a pink heart above the head, 8 frames at 10 fps. My own art can replace it any time
+- [x] `skin.json` gets `loop` (`idle` loops, `happy` plays once); the animator reports when a non-looping animation ends
+- [x] `cat-brain.ts`: a pure state machine (transition table: state + event → new state + animation to play), like an NgRx reducer
+- [x] Spam-clicking: clicks while reacting are ignored, the cat finishes its hop first
+- [x] Only clicks on the cat's own pixels count (alpha hit-test on the canvas); the pointer cursor only shows there (Windows only: on macOS an app that isn't active can't change the cursor, and Loaf is never active; confirmed, the page does ask for it). Clicks on the transparent corners still don't reach the app behind (M11)
+- [x] No focus stealing on either OS: `focusable: false` on both; on macOS also `acceptFirstMouse` (the first click reaches the page) and `type: 'panel'` (a non-activating panel: clicking doesn't activate Loaf)
 
 ```
            click
-   Idle ───────────► Reacting
+   Idle ───────────► Reacting       (clicks while Reacting are ignored)
     ▲                    │
     └──── anim ends ─────┘
 ```
@@ -399,6 +400,10 @@ Everything in section 5.
 
 - A click plays the reaction once and returns to idle
 - Spam-clicking never leaves the cat stuck or glitched
+- Clicking the cat doesn't take keyboard focus from the app being typed in (Mac now, Windows next time on a PC)
+- The pointer cursor only shows over the cat itself (Windows; check next time on a PC)
+
+Result on the Mac: 10 clicks gave 10 hops, 9 spam clicks were ignored, the cat always came back to idle, and no click activated Loaf.
 
 ---
 
@@ -531,6 +536,9 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 | Blurry pixel art                                                        | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                                                                                                                    |
 | Animation pauses or stutters                                            | `webPreferences: { backgroundThrottling: false }`                                                                                                                                               |
 | Clicks don't reach the cat (Windows)                                    | Don't use `-webkit-app-region: drag`; implement dragging manually                                                                                                                               |
+| First click on the cat does nothing (macOS)                             | The cat's window is never active, and macOS spends the first click on activating it: `acceptFirstMouse: true`                                                                                   |
+| Clicking the cat takes focus from the app you're typing in              | `focusable: false` on both OSes, plus `type: 'panel'` on macOS (a non-activating panel)                                                                                                         |
+| No pointer cursor over the cat (macOS)                                  | Only the active app can change the cursor, and Loaf is never active. Accepted: works on Windows                                                                                                 |
 | Big transparent window blocks clicks behind it                          | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
 | Mac build shared with someone else is blocked                           | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
 | Packaged app shows nothing, `npm start` works                           | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |

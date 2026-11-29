@@ -14,3 +14,8 @@ body {
   height: 100%;
   user-select: none;
 }
+
+/* Set by renderer.ts while the mouse is over the cat's own pixels. */
+#cat.over-cat {
+  cursor: pointer;
+}
