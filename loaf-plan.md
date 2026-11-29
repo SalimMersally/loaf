@@ -554,7 +554,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 - Side Dock / taskbar: the cat clings to the bar's edge instead of sitting on the floor
 - Partial Dock: dragging past the end makes the cat hop down to the floor instead of stopping
 - Exact Windows taskbar state (edge, auto-hide, thickness) via `SHAppBarMessage`
-- Hide during fullscreen apps (videos, games)
+- Hide during fullscreen apps (videos, games). Today the cat shows over them on both OSes: on Windows a topmost window always did, and on macOS since M6 (the non-activating panel that stops focus stealing also floats over fullscreen apps)
 - Day / night mood: sleepier at night, playful in the morning
 - Eyes follow the cursor
 - Petting: wiggle the mouse over the cat → purr animation
