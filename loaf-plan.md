@@ -116,9 +116,12 @@ loaf/
 │   │   ├── tray.ts             # tray / menu bar icon + menu        (M2)
 │   │   └── config.ts           # load / validate / save config.json (M8)
 │   ├── preload/preload.ts      # safe IPC bridge, once there's IPC  (M8)
+│   ├── shared/skin.ts          # skin.json types, used by main and renderer (M5)
 │   └── renderer/
-│       ├── renderer.ts         # canvas setup, render loop          (M5)
-│       ├── animator.ts         # plays sprite strips                (M5)
+│       ├── renderer.ts         # the page's composition root        (M5)
+│       ├── skin-images.ts      # the skin's PNG strips, bundled by Vite (M5)
+│       ├── animator.ts         # plays a strip: which frame, when the next is due (M5)
+│       ├── cat-canvas.ts       # draws one frame, crisp at any display scale (M5)
 │       └── cat-brain.ts        # the cat's state machine            (M6)
 ├── assets/
 │   ├── skins/default/          # sprite strips + skin.json
@@ -247,24 +250,20 @@ The early check after M3 matters: taskbar positioning and z-order are the riskie
 - Every frame in a skin has the **same size** (default 32×32).
 - One PNG per animation, frames laid out **left to right**.
 - File name = animation name: `idle.png`, `blink.png`, `happy.png`, `stretch.png`, `sleep.png`, `jump.png`, `walk.png`.
-- Each skin has a `skin.json`:
+- Each skin has a `skin.json`. It's the single source of truth for both processes: main reads the frame size and `pawOverlap` to size and seat the window, the renderer reads the animations. Vite bundles it into both builds. It only lists animations that exist; each milestone adds the ones it draws (M6 `happy`, M7 `blink`, `stretch`, `sleep`, `jump`, M12 `walk`), along with fields like `loop` once something needs them:
 
 ```json
 {
-  "name": "Default Tabby",
   "frameWidth": 32,
   "frameHeight": 32,
   "pawOverlap": 2,
   "animations": {
-    "idle": { "file": "idle.png", "frames": 4, "fps": 4, "loop": true },
-    "blink": { "file": "blink.png", "frames": 3, "fps": 10, "loop": false },
-    "happy": { "file": "happy.png", "frames": 6, "fps": 10, "loop": false },
-    "stretch": { "file": "stretch.png", "frames": 8, "fps": 8, "loop": false },
-    "sleep": { "file": "sleep.png", "frames": 4, "fps": 2, "loop": true },
-    "jump": { "file": "jump.png", "frames": 5, "fps": 12, "loop": false }
+    "idle": { "file": "idle.png", "frames": 12, "fps": 3 }
   }
 }
 ```
+
+- Swapping art never needs code: replace the strip, update its numbers in `skin.json`.
 
 ---
 
@@ -368,10 +367,11 @@ Everything in section 5.
 
 ### M5: Idle animation
 
-- [ ] Draw the first strip: `idle` (breathing or tail swish, 4–6 frames)
-- [ ] Load `skin.json` for frame size, count, fps
-- [ ] `animator.ts`: picks the frame from elapsed time (so speed is consistent), redraws **only when the frame changes**
-- [ ] Integer scaling + `ctx.imageSmoothingEnabled = false`
+- [x] Placeholder `idle` strip generated from the M1 sprite: breathing (head and shoulders rise 1 px) plus an ear twitch every few seconds, 12 frames at 3 fps (a 4 s loop). My own Piskel art can replace it any time
+- [x] `skin.json` (only `idle` for now) read by both processes: main sizes the window from it (replaces the `SPRITE` constant), the renderer plays it
+- [x] `animator.ts`: picks the frame from elapsed time (so speed is consistent), sleeps until the next frame is due (a timer, not a 60 fps `requestAnimationFrame` loop), redraws **only when the frame changes**
+- [x] `cat-canvas.ts`: canvas sized in real pixels (CSS size × `devicePixelRatio`, re-checked on each draw), `imageSmoothingEnabled = false`. Replaces M1's `<img>`
+- [x] No `backgroundThrottling` change unless the animation stutters
 
 **Done when**
 

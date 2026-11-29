@@ -1,0 +1,8 @@
+{
+  "frameWidth": 32,
+  "frameHeight": 32,
+  "pawOverlap": 2,
+  "animations": {
+    "idle": { "file": "idle.png", "frames": 12, "fps": 3 }
+  }
+}

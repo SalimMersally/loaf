@@ -24,7 +24,7 @@ A tiny pixel-art cat that sits on the Windows taskbar or the macOS Dock. It's a 
 
 ## Stack
 
-Electron + TypeScript (Electron Forge 8, `vite` template), oxlint + oxfmt, a plain `<canvas>` renderer from M5 with no UI framework, and a JSON config in `userData`. The Windows installer is built in GitHub Actions; macOS builds are made locally.
+Electron + TypeScript (Electron Forge 8, `vite` template), oxlint + oxfmt, a plain `<canvas>` renderer with no UI framework, and a JSON config in `userData`. The Windows installer is built in GitHub Actions; macOS builds are made locally.
 
 ## Rules that hold across milestones
 
@@ -61,4 +61,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M4 (Any bar layout) done. Next: M5 (Idle animation).
+M5 (Idle animation) done. Next: M6 (Click reaction and the cat's brain).

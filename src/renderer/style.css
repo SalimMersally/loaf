@@ -7,11 +7,10 @@ body {
   background: transparent;
 }
 
-/* The window is an exact multiple of the sprite, so the image scales by a whole number. */
-.cat {
+/* Fills the window; cat-canvas.ts sizes its pixels to match the screen. */
+#cat {
   display: block;
   width: 100%;
   height: 100%;
-  image-rendering: pixelated;
   user-select: none;
 }

@@ -1,14 +1,12 @@
 import { app } from 'electron';
 import started from 'electron-squirrel-startup';
 
+import { defaultSkin } from '../shared/skin';
 import { type CatFootprint, middleOf } from './bar/seating';
 import { CatWindow } from './cat-window';
 import { currentPlatform } from './platform';
 import { SeatKeeper } from './seat-keeper';
 import { LoafTray } from './tray';
-
-/** The placeholder sprite's measurements, in sprite pixels. Skins take over in M5. */
-const SPRITE = { width: 32, height: 32, pawOverlap: 2 };
 
 /** Each sprite pixel is drawn as a SCALE × SCALE block. Becomes a setting in M9. */
 const SCALE = 3;
@@ -20,10 +18,11 @@ let tray: LoafTray | undefined;
 
 async function start(): Promise<void> {
   const platform = currentPlatform();
+  const skin = defaultSkin;
   const catFootprint: CatFootprint = {
-    width: SPRITE.width * SCALE,
-    height: SPRITE.height * SCALE,
-    pawOverlap: platform.pawsCanOverlapBar ? SPRITE.pawOverlap * SCALE : 0,
+    width: skin.frameWidth * SCALE,
+    height: skin.frameHeight * SCALE,
+    pawOverlap: platform.pawsCanOverlapBar ? skin.pawOverlap * SCALE : 0,
   };
   const seats = new SeatKeeper(platform, catFootprint);
 
