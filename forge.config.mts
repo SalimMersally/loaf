@@ -1,0 +1,49 @@
+import type { ForgeConfig } from '@electron-forge/shared-types';
+import { MakerSquirrel } from '@electron-forge/maker-squirrel';
+import { MakerZIP } from '@electron-forge/maker-zip';
+import { VitePlugin } from '@electron-forge/plugin-vite';
+import { FusesPlugin } from '@electron-forge/plugin-fuses';
+import { FuseV1Options, FuseVersion } from '@electron/fuses';
+
+const config: ForgeConfig = {
+  packagerConfig: {
+    asar: true,
+  },
+  rebuildConfig: {},
+  makers: [
+    // Windows: Setup.exe
+    new MakerSquirrel({}),
+    // macOS: a .zip with the .app inside
+    new MakerZIP({}, ['darwin']),
+  ],
+  plugins: [
+    new VitePlugin({
+      build: [
+        {
+          entry: 'src/main/main.ts',
+          config: 'vite.main.config.mts',
+          target: 'main',
+        },
+      ],
+      renderer: [
+        {
+          // Forge turns this name into the CAT_WINDOW_VITE_* constants.
+          name: 'cat_window',
+          config: 'vite.renderer.config.mts',
+        },
+      ],
+    }),
+    // Turns off Electron features Loaf never uses, in the packaged app.
+    new FusesPlugin({
+      version: FuseVersion.V1,
+      [FuseV1Options.RunAsNode]: false,
+      [FuseV1Options.EnableCookieEncryption]: true,
+      [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+      [FuseV1Options.EnableNodeCliInspectArguments]: false,
+      [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
+      [FuseV1Options.OnlyLoadAppFromAsar]: true,
+    }),
+  ],
+};
+
+export default config;

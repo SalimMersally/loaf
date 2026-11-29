@@ -1,6 +1,6 @@
 # Loaf
 
-*A tiny cat that loafs on your taskbar (or Dock). Named after the "cat loaf" pose: paws tucked in, perfectly content.*
+_A tiny cat that loafs on your taskbar (or Dock). Named after the "cat loaf" pose: paws tucked in, perfectly content._
 
 Loaf sits on top of the Windows taskbar or the macOS Dock, does cute things now and then, reacts when clicked, and can be customized (look, size, moves, position) without touching code.
 
@@ -18,10 +18,10 @@ A small gift project, and an excuse to learn how desktop pets are built.
 
 ### Platforms
 
-| Platform    | Role                                                        |
-|-------------|-------------------------------------------------------------|
-| **Windows** | Main target (the gift). Final testing on my sister's PC.    |
-| **macOS**   | Development machine, and a second target (a cat for me).    |
+| Platform    | Role                                                     |
+| ----------- | -------------------------------------------------------- |
+| **Windows** | Main target (the gift). Final testing on my sister's PC. |
+| **macOS**   | Development machine, and a second target (a cat for me). |
 
 ### Non-goals (for now)
 
@@ -58,27 +58,27 @@ Other bar layouts (side, auto-hidden, partial-width Dock) are covered in section
 
 ### Electron in one table
 
-| Process      | Runs as                             | Owns                                                            |
-|--------------|-------------------------------------|-----------------------------------------------------------------|
-| **Main**     | Node.js                             | Windows, positioning, tray icon, config file, screen info       |
-| **Renderer** | The web page inside the cat window  | Drawing frames, animation loop, the cat's state machine, mouse  |
+| Process      | Runs as                            | Owns                                                           |
+| ------------ | ---------------------------------- | -------------------------------------------------------------- |
+| **Main**     | Node.js                            | Windows, positioning, tray icon, config file, screen info      |
+| **Renderer** | The web page inside the cat window | Drawing frames, animation loop, the cat's state machine, mouse |
 
-They talk over **IPC**, exposed safely through a **preload** script (`contextBridge`). Rule of thumb: the renderer *decides* (e.g. "I'm being dragged to x=800"), the main process *does* (moves the window).
+They talk over **IPC**, exposed safely through a **preload** script (`contextBridge`). Rule of thumb: the renderer _decides_ (e.g. "I'm being dragged to x=800"), the main process _does_ (moves the window).
 
 ---
 
 ## 3. Stack
 
-| Concern                  | Choice                                          | Why                                                                                          |
-|--------------------------|-------------------------------------------------|----------------------------------------------------------------------------------------------|
-| App shell                | **Electron**                                    | Same code on Windows and macOS; transparent / always-on-top windows, tray, login items built in |
-| Language                 | **TypeScript**                                  | Already familiar from Angular                                                                |
-| Scaffolding & packaging  | **Electron Forge** (`vite-typescript` template) | One tool for dev server, build and installers                                                |
-| Unit tests               | **Vitest**                                      | Fits the Vite setup; tests the pure positioning logic, including Windows layouts, on the Mac |
-| Windows builds           | **GitHub Actions** (`windows-latest` runner)    | Building the Windows installer on a Mac needs Wine + Mono; CI avoids that entirely           |
-| Rendering                | **HTML `<canvas>`**, no framework               | A few sprites don't need Angular; `imageSmoothingEnabled = false` keeps pixel art crisp      |
-| Art                      | **Piskel** (free, in browser) or Aseprite       | Draw 32×32 pixel art, export each animation as a horizontal strip                            |
-| Config                   | **JSON file** in `app.getPath('userData')`      | Simple, human-editable, easy to reset                                                        |
+| Concern                 | Choice                                             | Why                                                                                             |
+| ----------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| App shell               | **Electron**                                       | Same code on Windows and macOS; transparent / always-on-top windows, tray, login items built in |
+| Language                | **TypeScript**                                     | Already familiar from Angular                                                                   |
+| Scaffolding & packaging | **Electron Forge 8** (`vite` template, TypeScript) | One tool for dev server, build and installers                                                   |
+| Lint & format           | **oxlint** + **oxfmt** (come with the template)    | Fast linter and formatter, like ESLint + Prettier. No unit tests: verified by running the app   |
+| Windows builds          | **GitHub Actions** (`windows-latest` runner)       | Building the Windows installer on a Mac needs Wine + Mono; CI avoids that entirely              |
+| Rendering               | **HTML `<canvas>`**, no framework                  | A few sprites don't need Angular; `imageSmoothingEnabled = false` keeps pixel art crisp         |
+| Art                     | **Piskel** (free, in browser) or Aseprite          | Draw 32×32 pixel art, export each animation as a horizontal strip                               |
+| Config                  | **JSON file** in `app.getPath('userData')`         | Simple, human-editable, easy to reset                                                           |
 
 ### Alternatives considered
 
@@ -88,41 +88,43 @@ They talk over **IPC**, exposed safely through a **preload** script (`contextBri
 
 ### Getting started
 
+Forge 8 (September 2026) replaced the `vite-typescript` template with `vite` + `--typescript`. The project was scaffolded in place (git already held the plan) with:
+
 ```bash
-npm init electron-app@latest loaf -- --template=vite-typescript
-cd loaf
+npm init electron-app@latest . -- --template=vite --typescript --force --skip-git
 npm start
 ```
 
-### Proposed structure (grows with the milestones)
+### Structure (grows with the milestones)
 
 ```
 loaf/
 ├── .github/workflows/
-│   └── build-windows.yml       # Windows installer in CI           (M2)
+│   └── build-windows.yml       # Windows installer in CI            (M3)
 ├── src/
-│   ├── main.ts                 # app entry: creates the cat window
-│   ├── main/
-│   │   ├── bar/                # pure domain: no Electron imports   (M4)
-│   │   │   ├── bar-info.ts     #   BarInfo, Edge, Seat types
-│   │   │   ├── seating.ts      #   chooseSeat(): bar layout -> where the cat sits
-│   │   │   └── seating.test.ts #   table-driven tests for every layout
-│   │   ├── platform/           # the only place with OS differences (M1, M4)
+│   ├── main/                   # main process (Node)
+│   │   ├── main.ts             # entry + composition root: wires everything together
+│   │   ├── cat-window.ts       # the transparent cat window
+│   │   ├── bar/                # pure domain: no Electron imports
+│   │   │   ├── geometry.ts     #   Point, Size, Rect
+│   │   │   └── seating.ts      #   Seat: where the cat sits; chooseSeat() for every layout (M4)
+│   │   ├── platform/           # the only place with OS differences
+│   │   │   ├── platform.ts     #   the port: what Loaf needs from the OS
 │   │   │   ├── index.ts        #   picks the adapter by process.platform
-│   │   │   ├── windows.ts
-│   │   │   └── mac.ts
-│   │   ├── tray.ts             # tray / menu bar icon + menu        (M3)
+│   │   │   ├── windows.ts      #   adapter
+│   │   │   └── mac.ts          #   adapter
+│   │   ├── tray.ts             # tray / menu bar icon + menu        (M2)
 │   │   └── config.ts           # load / validate / save config.json (M8)
-│   ├── preload.ts              # safe IPC bridge
+│   ├── preload/preload.ts      # safe IPC bridge, once there's IPC  (M8)
 │   └── renderer/
-│       ├── renderer.ts         # canvas setup, render loop
+│       ├── renderer.ts         # canvas setup, render loop          (M5)
 │       ├── animator.ts         # plays sprite strips                (M5)
 │       └── cat-brain.ts        # the cat's state machine            (M6)
 ├── assets/
 │   ├── skins/default/          # sprite strips + skin.json
 │   └── icons/                  # app icons, tray icons (incl. macOS template image)
-├── index.html
-└── forge.config.ts
+├── index.html                  # the cat window's page
+└── forge.config.mts
 ```
 
 ---
@@ -132,23 +134,27 @@ loaf/
 Everything OS-specific lives behind one small port in `src/main/platform/` (ports and adapters, desktop edition). The rest of the app never checks `process.platform`.
 
 ```ts
-export interface PlatformAdapter {
-  hideAppIcon(win: BrowserWindow): void;          // no taskbar button / no Dock icon
-  keepOnTop(win: BrowserWindow): void;            // z-order rules for this OS
-  trayIconPath(): string;                         // .ico vs macOS template PNG
-  probeBar(display: Display): Promise<BarInfo>;   // where the bar is, see section 5
+export interface Platform {
+  readonly catWindowOptions: BrowserWindowConstructorOptions; // OS-specific window options
+  hideAppIcon(): void; // no Dock icon (macOS)
+  keepOnTop(win: BrowserWindow): void; // z-order rules for this OS
+  // added in their milestones:
+  // trayIconPath(): string;                                  .ico vs macOS template PNG (M2)
+  // probeBar(display: Display): Promise<BarInfo>;            where the bar is, section 5 (M4)
 }
 ```
 
-| Concern            | Windows                                          | macOS                                                                    |
-|--------------------|--------------------------------------------------|--------------------------------------------------------------------------|
-| Cat sits on        | Taskbar                                          | Dock                                                                     |
-| Controls           | Tray icon near the clock                         | Menu bar icon (use a `trayTemplate.png` so it adapts to light/dark mode) |
-| Hide the app icon  | `skipTaskbar: true`                              | `app.dock.hide()`                                                        |
-| Stay on top        | `setAlwaysOnTop(true, 'screen-saver')`           | Same, plus `setVisibleOnAllWorkspaces(true)` so it's on every Space      |
-| Click-through      | `setIgnoreMouseEvents(true, { forward: true })`  | Same                                                                     |
-| Start at login     | `app.setLoginItemSettings({ openAtLogin: true })`| Same                                                                     |
-| Package            | Squirrel `Setup.exe`, built in CI                | `.zip` containing the `.app`, built locally                              |
+The port only grows when a milestone needs it.
+
+| Concern           | Windows                                                                      | macOS                                                                    |
+| ----------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Cat sits on       | Taskbar                                                                      | Dock                                                                     |
+| Controls          | Tray icon near the clock                                                     | Menu bar icon (use a `trayTemplate.png` so it adapts to light/dark mode) |
+| Hide the app icon | `skipTaskbar: true` + `type: 'toolbar'` (a tool window: also not in Alt+Tab) | `app.dock.hide()` (accessory app: no Dock icon, not in Cmd+Tab)          |
+| Stay on top       | `setAlwaysOnTop(true, 'screen-saver')`                                       | Same, plus `setVisibleOnAllWorkspaces(true)` so it's on every Space      |
+| Click-through     | `setIgnoreMouseEvents(true, { forward: true })`                              | Same                                                                     |
+| Start at login    | `app.setLoginItemSettings({ openAtLogin: true })`                            | Same                                                                     |
+| Package           | Squirrel `Setup.exe`, built in CI                                            | `.zip` containing the `.app`, built locally                              |
 
 ---
 
@@ -156,13 +162,13 @@ export interface PlatformAdapter {
 
 The bar isn't always a full-width strip at the bottom. Loaf handles these cases:
 
-| Situation                        | Typical example                                    | Where the cat sits                                                             |
-|----------------------------------|----------------------------------------------------|--------------------------------------------------------------------------------|
-| Bottom, shown, full width        | Windows taskbar (default)                          | **On the bar**, anywhere along it                                              |
-| Bottom, shown, partial width     | macOS Dock (default)                               | **On the Dock**, x limited to the Dock's actual span                           |
-| Left / right                     | Dock on the side; Windows 10 taskbar on the side   | **On the floor**: bottom edge of the screen, beside the bar                    |
-| Top                              | Windows 10 taskbar at the top                      | **On the floor**                                                               |
-| Auto-hidden (any edge)           | "Automatically hide the Dock / taskbar"            | **On the floor**; hops up onto the bar while it's shown, back down when it hides |
+| Situation                    | Typical example                                  | Where the cat sits                                                               |
+| ---------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Bottom, shown, full width    | Windows taskbar (default)                        | **On the bar**, anywhere along it                                                |
+| Bottom, shown, partial width | macOS Dock (default)                             | **On the Dock**, x limited to the Dock's actual span                             |
+| Left / right                 | Dock on the side; Windows 10 taskbar on the side | **On the floor**: bottom edge of the screen, beside the bar                      |
+| Top                          | Windows 10 taskbar at the top                    | **On the floor**                                                                 |
+| Auto-hidden (any edge)       | "Automatically hide the Dock / taskbar"          | **On the floor**; hops up onto the bar while it's shown, back down when it hides |
 
 "Floor" = the bottom edge of the screen when nothing is there to sit on.
 
@@ -174,19 +180,19 @@ type Edge = 'bottom' | 'left' | 'right' | 'top';
 interface BarInfo {
   edge: Edge;
   autoHidden: boolean;
-  thickness: number;   // px when the bar is shown
-  span?: Rect;         // actual extent if known (macOS Dock); undefined = the whole edge
+  thickness: number; // px when the bar is shown
+  span?: Rect; // actual extent if known (macOS Dock); undefined = the whole edge
 }
 
 type Seat =
-  | { kind: 'onBar';   y: number; minX: number; maxX: number }
+  | { kind: 'onBar'; y: number; minX: number; maxX: number }
   | { kind: 'onFloor'; y: number; minX: number; maxX: number };
 
 function chooseSeat(
   bar: BarInfo,
   screen: { bounds: Rect; workArea: Rect },
   cat: { width: number; height: number; pawOverlap: number },
-  barShowing: boolean,             // only matters when autoHidden
+  barShowing: boolean, // only matters when autoHidden
 ): Seat;
 ```
 
@@ -198,11 +204,13 @@ function chooseSeat(
 The edge where the work area is smaller than the screen is where the bar lives, and the gap is its thickness. No gap, or just a few pixels, means the bar is auto-hidden. (On macOS, ignore the top gap: that's the menu bar, and the Dock can't be at the top.)
 
 **macOS extras**
+
 - Edge and auto-hide from `defaults read com.apple.dock orientation` and `defaults read com.apple.dock autohide`. No permission needed. A missing key means the default (bottom, not hidden).
 - **Dock span (spike):** the Dock's exact position and size can be read with GUI scripting through System Events (`position` / `size` of `list 1` of process `"Dock"`). This needs the Accessibility permission. If permission is denied, fall back to a conservative span around the screen's center (the Dock is always centered on its edge).
 - The Dock's width changes when apps open and close, and its settings change without any event, so re-probe every ~5 s.
 
 **Windows extras**
+
 - A shown taskbar is fully covered by the work-area comparison.
 - Auto-hidden: assume the bottom edge and the Windows 11 default thickness (48 px). Stretch: read the exact taskbar state through `SHAppBarMessage` via FFI (e.g. `koffi`).
 
@@ -215,20 +223,20 @@ Only while the bar is auto-hidden, poll `screen.getCursorScreenPoint()` (~every 
 
 ## 6. Testing strategy
 
-| When                     | Where                          | How                                                                     |
-|--------------------------|--------------------------------|-------------------------------------------------------------------------|
-| Every day                | My Mac                         | `npm start`, `npm test`                                                 |
-| Every push to `main`     | GitHub Actions                 | Builds the Windows `Setup.exe`, downloadable from the run's artifacts   |
-| After **M2**             | Sister's Windows PC (5 min)    | First real check: does it sit on the taskbar and stay on top?           |
-| After **M4**             | My Mac                         | Walk through every Dock layout in *System Settings → Desktop & Dock*    |
-| After **M11** (optional) | Sister's Windows PC            | Click-through around the speech bubble                                  |
-| **M13**                  | Sister's Windows PC            | Full final check before gifting, including the auto-hidden taskbar      |
+| When                     | Where                       | How                                                                   |
+| ------------------------ | --------------------------- | --------------------------------------------------------------------- |
+| Every day                | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                      |
+| Every push to `main`     | GitHub Actions              | Builds the Windows `Setup.exe`, downloadable from the run's artifacts |
+| After **M3**             | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?         |
+| After **M4**             | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_  |
+| After **M11** (optional) | Sister's Windows PC         | Click-through around the speech bubble                                |
+| **M13**                  | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar    |
 
-The early check after M2 matters: taskbar positioning and z-order are the riskiest Windows-only parts, and finding a problem at the very end would mean rework across milestones.
+The early check after M3 matters: taskbar positioning and z-order are the riskiest Windows-only parts, and finding a problem at the very end would mean rework across milestones.
 
 **Fallback** if her PC isn't available: VMware Fusion is free and runs Windows 11 for ARM on Apple Silicon (close enough for most checks, but not a substitute for the final test on real hardware).
 
-**On her PC:** the installer is unsigned, so SmartScreen will warn ("Windows protected your PC" → *More info* → *Run anyway*). Uninstall afterwards from *Settings → Apps*.
+**On her PC:** the installer is unsigned, so SmartScreen will warn ("Windows protected your PC" → _More info_ → _Run anyway_). Uninstall afterwards from _Settings → Apps_.
 
 ---
 
@@ -246,12 +254,12 @@ The early check after M2 matters: taskbar positioning and z-order are the riskie
   "frameHeight": 32,
   "pawOverlap": 2,
   "animations": {
-    "idle":    { "file": "idle.png",    "frames": 4, "fps": 4,  "loop": true  },
-    "blink":   { "file": "blink.png",   "frames": 3, "fps": 10, "loop": false },
-    "happy":   { "file": "happy.png",   "frames": 6, "fps": 10, "loop": false },
-    "stretch": { "file": "stretch.png", "frames": 8, "fps": 8,  "loop": false },
-    "sleep":   { "file": "sleep.png",   "frames": 4, "fps": 2,  "loop": true  },
-    "jump":    { "file": "jump.png",    "frames": 5, "fps": 12, "loop": false }
+    "idle": { "file": "idle.png", "frames": 4, "fps": 4, "loop": true },
+    "blink": { "file": "blink.png", "frames": 3, "fps": 10, "loop": false },
+    "happy": { "file": "happy.png", "frames": 6, "fps": 10, "loop": false },
+    "stretch": { "file": "stretch.png", "frames": 8, "fps": 8, "loop": false },
+    "sleep": { "file": "sleep.png", "frames": 4, "fps": 2, "loop": true },
+    "jump": { "file": "jump.png", "frames": 5, "fps": 12, "loop": false }
   }
 }
 ```
@@ -266,47 +274,51 @@ Each milestone ends with something runnable. One commit per milestone, straight 
 
 No movement, no customization. Just the cat, in the right place, assuming the simple case: bar at the bottom, always shown.
 
-- [ ] Scaffold with the Forge template, confirm `npm start` opens a window
-- [ ] Remove the Linux makers (`deb`, `rpm`) from `forge.config.ts`
-- [ ] Create the cat window: `frame: false`, `transparent: true`, `alwaysOnTop: true`, `resizable: false`, `hasShadow: false`
-- [ ] Size = sprite × scale (start with 32×32 × 3 = 96×96)
-- [ ] `platform/` adapters: hide app icon + keep on top (see section 4)
-- [ ] Position from `screen.getPrimaryDisplay().workArea`; start at the horizontal center so it's over the Dock on the Mac
-- [ ] Render one static PNG; page background fully transparent (`html, body { background: transparent; margin: 0; overflow: hidden; }`)
+- [x] Scaffold in place with Forge 8 (`--template=vite --typescript`), confirm `npm start` opens a window
+- [x] Trim the template: Linux makers (`deb`, `rpm`), auto-opening DevTools, the Dock-click `activate` handler, the empty preload (comes back with the first IPC in M8). Keep the Fuses plugin
+- [x] Organize by role: `main/` (composition root, cat window), `main/bar/` (domain), `main/platform/` (port + adapters)
+- [x] Create the cat window: `frame: false`, `transparent: true`, `resizable: false`, `hasShadow: false`, shown without taking focus
+- [x] Size = sprite × scale (start with 32×32 × 3 = 96×96)
+- [x] `platform/` port + adapters with only what M1 needs: hide app icon, keep on top (see section 4)
+- [x] Seat from `screen.getPrimaryDisplay().workArea`; start at the horizontal center so it's over the Dock on the Mac
+- [x] Placeholder 32×32 loaf sprite (real art in M5), shown with a plain `<img>` (`image-rendering: pixelated`) on a fully transparent page. Canvas arrives with animation in M5
 
 **Done when**
+
 - With the Dock at the bottom, the cat sits on it with no border, background or shadow
 - No Dock icon, and it shows on every Space / desktop
 - It stays visible when clicking other windows
 - Pixels are crisp on the Retina display
 
-*Learn:* main vs renderer, window options, screen geometry.
+_Learn:_ main vs renderer, window options, screen geometry, app lifecycle.
 
 ---
 
-### M2: Windows build in CI + first check on her PC
+### M2: Tray / menu bar icon
+
+So it can be controlled (and closed) without a terminal. Comes before the Windows check, so the first install on her PC can be quit without Task Manager.
+
+- [ ] Tray icon (Windows) / menu bar icon (macOS) with a menu: **Hide / Show**, **Reset position**, **Quit**
+- [ ] Single instance: `app.requestSingleInstanceLock()` so launching twice doesn't create two cats
+
+**Done when**
+
+- Cat can be hidden, shown and quit from the icon
+- Launching the app twice still gives one cat
+
+---
+
+### M3: Windows build in CI + first check on her PC
 
 - [ ] Add `.github/workflows/build-windows.yml` (see Appendix A)
 - [ ] Push, download `Setup.exe` from the run's artifacts
 - [ ] Install on my sister's PC
 
 **Done when**
+
 - Every push to `main` produces a Windows installer
 - On Windows: the cat sits on the taskbar, isn't in Alt+Tab or the taskbar, and stays visible after clicking the taskbar, Start menu and other windows
 - Pixels are crisp at her display scaling (check 100% / 125% / 150% if possible)
-
----
-
-### M3: Tray / menu bar icon
-
-So it can be controlled (and closed) without a terminal.
-
-- [ ] Tray icon (Windows) / menu bar icon (macOS) with a menu: **Hide / Show**, **Reset position**, **Quit**
-- [ ] Single instance: `app.requestSingleInstanceLock()` so launching twice doesn't create two cats
-
-**Done when**
-- Cat can be hidden, shown and quit from the icon
-- Launching the app twice still gives one cat
 
 ---
 
@@ -322,6 +334,7 @@ Everything in section 5.
 - [ ] Auto-hide: cursor polling, hop up / down (a plain window move for now; the `jump` animation arrives in M7)
 
 **Done when**
+
 - All layout tests pass
 - On the Mac, the cat follows every Dock setting without a restart (within ~5 s):
   - Dock at the bottom → sits on the Dock, never past its ends, even as apps open and close
@@ -339,6 +352,7 @@ Everything in section 5.
 - [ ] Integer scaling + `ctx.imageSmoothingEnabled = false`
 
 **Done when**
+
 - Idle loops smoothly and stays crisp
 - CPU usage (Activity Monitor) is near zero, including the bar probing from M4
 
@@ -359,6 +373,7 @@ Everything in section 5.
 ```
 
 **Done when**
+
 - A click plays the reaction once and returns to idle
 - Spam-clicking never leaves the cat stuck or glitched
 
@@ -374,6 +389,7 @@ Everything in section 5.
 States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`, `Hopping`.
 
 **Done when**
+
 - Watching for a few minutes, it feels alive and not repetitive
 - Falls asleep and wakes up correctly
 - Hopping onto a revealed bar looks like a jump, not a teleport
@@ -389,6 +405,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 - [ ] ⚠️ Don't use CSS `-webkit-app-region: drag`. On Windows, drag regions swallow mouse clicks, so the cat can't be clicked anymore. (It may seem fine on the Mac, which is exactly why to avoid it.)
 
 **Done when**
+
 - The cat slides anywhere along its seat and stays there after a restart
 - Clicks still trigger the reaction
 
@@ -397,11 +414,12 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 ### M9: Settings window
 
 - [ ] Tray / menu bar → **Settings…** opens a small normal window (plain HTML form is enough)
-- [ ] Options: size (1×–4×), animation speed, enabled moves, sleep timeout, position presets (left / center / right), **where to sit** (*Auto* / *Always on the floor*)
+- [ ] Options: size (1×–4×), animation speed, enabled moves, sleep timeout, position presets (left / center / right), **where to sit** (_Auto_ / _Always on the floor_)
 - [ ] `config.ts`: load → fill defaults / validate → save; broadcast changes to the cat window via IPC
 - [ ] Changes apply live, no restart
 
 **Done when**
+
 - Every setting changes the cat immediately and survives a restart
 - Deleting `config.json` falls back to defaults cleanly
 
@@ -416,6 +434,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 - [ ] Stretch: also load skins from a folder in `userData`, so new skins can be added without rebuilding
 
 **Done when**
+
 - Switching skins works live
 - A skin with only `idle` still works
 
@@ -429,6 +448,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 - [ ] Settings: notes on/off, frequency
 
 **Done when**
+
 - Bubble appears, is readable, and fades out
 - The empty transparent area never blocks clicks (worth a quick check on her PC too)
 
@@ -442,6 +462,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 - [ ] Respects the "walking" toggle in settings
 
 **Done when**
+
 - Walks, turns and stops naturally
 - Never walks past the seat's ends, and doesn't fight with dragging
 
@@ -456,6 +477,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 - [ ] Final full run on my sister's PC: install, every feature, taskbar auto-hide on and off, reboot, uninstall
 
 **Done when**
+
 - On Windows she installs with a double-click, the cat appears, and it survives a reboot
 - With the taskbar auto-hidden, the cat sits on the floor and hops up when the taskbar shows
 - On my Mac the packaged app behaves the same as `npm start`
@@ -464,20 +486,23 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 
 ## 9. Known gotchas
 
-| Symptom                                           | Fix                                                                                       |
-|---------------------------------------------------|-------------------------------------------------------------------------------------------|
-| Cat goes behind the taskbar after clicking it     | `setAlwaysOnTop(true, 'screen-saver')`; re-apply on `blur` if it still happens            |
-| Cat disappears when switching Spaces (macOS)      | `setVisibleOnAllWorkspaces(true)`                                                         |
-| Menu bar icon invisible in light or dark mode     | Use a template image (file name ending in `Template.png`)                                 |
-| Cat floats past the end of the Dock               | Dock span unknown or stale: check the Accessibility permission, re-probe more often       |
-| Magnified Dock icons poke into the cat            | Expected while hovering; optional: cat ducks while the cursor is over the Dock            |
-| macOS top gap mistaken for a bar                  | It's the menu bar; ignore the top edge on macOS                                           |
-| Hidden bar detected as "no bar at all"            | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden       |
-| Blurry pixel art                                  | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`              |
-| Animation pauses or stutters                      | `webPreferences: { backgroundThrottling: false }`                                         |
-| Clicks don't reach the cat (Windows)              | Don't use `-webkit-app-region: drag`; implement dragging manually                         |
-| Big transparent window blocks clicks behind it    | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                         |
-| Mac build shared with someone else is blocked     | Unsigned apps from the internet need *System Settings → Privacy & Security → Open Anyway* |
+| Symptom                                                    | Fix                                                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Cat goes behind the taskbar after clicking it              | `setAlwaysOnTop(true, 'screen-saver')`; re-apply on `blur` if it still happens                  |
+| Cat disappears when switching Spaces (macOS)               | `setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })`                           |
+| Dock icon comes back (macOS)                               | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`        |
+| Cat sits a few px too high, paws not over the Dock (macOS) | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                     |
+| Menu bar icon invisible in light or dark mode              | Use a template image (file name ending in `Template.png`)                                       |
+| Cat floats past the end of the Dock                        | Dock span unknown or stale: check the Accessibility permission, re-probe more often             |
+| Magnified Dock icons poke into the cat                     | Expected while hovering; optional: cat ducks while the cursor is over the Dock                  |
+| macOS top gap mistaken for a bar                           | It's the menu bar; ignore the top edge on macOS                                                 |
+| Hidden bar detected as "no bar at all"                     | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden             |
+| Blurry pixel art                                           | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                    |
+| Animation pauses or stutters                               | `webPreferences: { backgroundThrottling: false }`                                               |
+| Clicks don't reach the cat (Windows)                       | Don't use `-webkit-app-region: drag`; implement dragging manually                               |
+| Big transparent window blocks clicks behind it             | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                               |
+| Mac build shared with someone else is blocked              | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_       |
+| Packaged app shows nothing, `npm start` works              | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0` |
 
 ---
 
@@ -535,4 +560,4 @@ jobs:
           path: out/make/squirrel.windows/**/*.exe
 ```
 
-Download the `.exe` from the workflow run page (*Actions* tab → run → *Artifacts*). macOS builds stay local, so CI only needs the Windows runner.
+Download the `.exe` from the workflow run page (_Actions_ tab → run → _Artifacts_). macOS builds stay local, so CI only needs the Windows runner.

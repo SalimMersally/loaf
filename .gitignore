@@ -6,9 +6,10 @@ out/
 .vite/
 dist/
 *.tsbuildinfo
+*.timestamp-*
 
-# Tests
-coverage/
+# Lint cache
+.oxlintcache
 
 # Logs
 *.log
