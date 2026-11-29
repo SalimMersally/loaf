@@ -458,7 +458,7 @@ Result on the Mac (with test timings): blinks every 3–8 s, stretches, blinks i
 - With an auto-hidden Dock, a cat parked away from the Dock stays on the floor when the Dock slides in
 - Reset position puts it back in the middle
 
-Result on the Mac: drags follow the mouse along the floor, clicks still hop, a cat parked away from the Dock stays down when it slides in, the position survives a restart. The Dock span is a lower bound, so near the Dock's ends the cat stops short (running apps that aren't pinned, and the real icon spacing of ~61 pt, aren't counted).
+Result on the Mac: drags follow the mouse along the floor, clicks still hop, a cat parked away from the Dock stays down when it slides in, the position survives a restart. The Dock span is a lower bound, so near the Dock's ends the cat stops short (running apps that aren't pinned, and the real icon spacing of ~61 pt, aren't counted). Decided (2026-11-29): keep this estimate. The exact span would need the Accessibility permission.
 
 ---
 
