@@ -224,14 +224,14 @@ Only while the bar is auto-hidden, poll `screen.getCursorScreenPoint()` (~every 
 
 ## 6. Testing strategy
 
-| When                     | Where                       | How                                                                                           |
-| ------------------------ | --------------------------- | --------------------------------------------------------------------------------------------- |
-| Every day                | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                              |
-| Every push to `main`     | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only), downloadable from the run's artifacts for 7 days |
-| After **M3**             | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                 |
-| After **M4**             | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                          |
-| After **M11** (optional) | Sister's Windows PC         | Click-through around the speech bubble                                                        |
-| **M13**                  | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                            |
+| When                     | Where                       | How                                                                                                                       |
+| ------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Every day                | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                                                          |
+| Every push to `main`     | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only) and publishes it to the _Latest build_ release: no sign-in needed to download |
+| After **M3**             | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                                             |
+| After **M4**             | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                                                      |
+| After **M11** (optional) | Sister's Windows PC         | Click-through around the speech bubble                                                                                    |
+| **M13**                  | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                                                        |
 
 The early check after M3 matters: taskbar positioning and z-order are the riskiest Windows-only parts, and finding a problem at the very end would mean rework across milestones.
 
@@ -318,12 +318,13 @@ So it can be controlled (and closed) without a terminal. Comes before the Window
 - [x] Add `.github/workflows/build-windows.yml` (see Appendix A): typecheck + lint + make, x64 only, skips docs-only pushes, installers kept 7 days
 - [x] Installer named `Loaf-Setup.exe`; `.gitattributes` keeps LF line endings so the format check passes on Windows
 - [x] Push, download `Loaf-Setup.exe` from the run's artifacts (first run: 1 min 48 s, 148 MB; it's almost all Electron, Loaf's own code is 14 KB)
+- [ ] Publish each build to a _Latest build_ GitHub Release, so any PC can download it without signing in: <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe> (artifacts need a GitHub login and come zipped)
 - [ ] Run the checklist below on my sister's PC, then fix what it finds (no speculative Windows fixes before that)
 
 **Checklist on her PC** (about 10 minutes)
 
 1. Note: Windows 10 or 11, display scale (_Settings → System → Display → Scale_), taskbar position, auto-hide on or off
-2. Run `Loaf-Setup.exe`. SmartScreen: _More info → Run anyway_. The cat should appear by itself
+2. Download <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe> and run it. SmartScreen: _More info → Run anyway_. The cat should appear by itself
 3. The cat sits on the taskbar, centered, paws slightly over its top edge
 4. No Loaf button in the taskbar, and Loaf isn't in Alt+Tab
 5. Click the taskbar, open the Start menu, click other windows: the cat stays visible (note when it goes behind)
@@ -491,7 +492,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 
 - [ ] App icons: `.ico` (Windows), `.icns` (macOS), plus tray / menu bar icons
 - [ ] Start at login: `app.setLoginItemSettings({ openAtLogin: true })` + toggle in settings
-- [ ] Windows: tag a release → CI builds `Setup.exe`
+- [ ] Windows: tag a release → CI builds `Loaf-Setup.exe` into a versioned release (e.g. `v1.0.0`). Decide what happens to the rolling _Latest build_ release from M3: both can't be GitHub's "latest"
 - [ ] macOS: `npm run make` locally → `.zip` with the `.app` (apps built on my own Mac open without Gatekeeper warnings)
 - [ ] Final full run on my sister's PC: install, every feature, taskbar auto-hide on and off, reboot, uninstall
 
@@ -550,8 +551,15 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 
 ## Appendix A: Windows build workflow
 
-The workflow lives in [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml). On every push to `main` that changes more than Markdown files, and from the _Run workflow_ button, a fresh `windows-latest` machine runs:
+The workflow lives in [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml). It runs on every push to `main` that changes more than Markdown files, and from the _Run workflow_ button. A newer push cancels an older build still running.
 
-`npm ci` → `npm run typecheck` → `npm run lint` → `npm run make` → upload `Loaf-Setup.exe`
+| Job       | Runs on          | Token     | Does                                                                                                  |
+| --------- | ---------------- | --------- | ----------------------------------------------------------------------------------------------------- |
+| `build`   | `windows-latest` | read-only | `npm ci` → `npm run typecheck` → `npm run lint` → `npm run make`, hands `Loaf-Setup.exe` to `publish` |
+| `publish` | `ubuntu-latest`  | can write | Replaces the _Latest build_ release (tag `latest-build`) with the new installer                       |
 
-Download it from the workflow run page (_Actions_ tab → run → _Artifacts_; it comes as a zip, and you need to be logged in). Artifacts are kept 7 days; older builds can be remade with the button. A newer push cancels an older build still running. Tag-triggered releases come in M13. macOS builds stay local, so CI only needs the Windows runner.
+The split is for security: `npm ci` runs code from hundreds of third-party packages, so that job never holds a token that can write to the repo. The publish job runs no npm code.
+
+Download link, no sign-in needed: <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe>
+
+Tag-triggered versioned releases come in M13. macOS builds stay local, so CI only needs the Windows runner.

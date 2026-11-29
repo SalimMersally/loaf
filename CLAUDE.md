@@ -55,6 +55,8 @@ npm run package     # build the .app / .exe without an installer, in out/
 npm run make        # build installers (Windows .exe in CI, macOS .zip locally)
 ```
 
+Every push to `main` that changes code builds the Windows installer in CI and publishes it to the _Latest build_ release: <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe>. Use `[skip ci]` in the commit message when a non-Markdown change doesn't need a new build.
+
 Run `typecheck` and `lint` before every commit. When a change touches how the page loads assets or files, also check the packaged app (`npm run package`), not just `npm start`.
 
 ## Status
