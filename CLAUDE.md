@@ -48,7 +48,7 @@ Electron + TypeScript (Electron Forge 8, `vite` template), oxlint + oxfmt, a pla
 ## Commands
 
 ```bash
-npm start           # run the app in dev (Ctrl+C quits it until the tray icon exists)
+npm start           # run the app in dev; quit from the menu bar icon or with Ctrl+C
 npm run typecheck   # TypeScript, no emit
 npm run lint        # oxlint + oxfmt check; `npm run lint:fix` to fix and format
 npm run package     # build the .app / .exe without an installer, in out/
@@ -59,4 +59,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M1 (A cat sits on the bar) done. Next: M2 (Tray / menu bar icon).
+M2 (Tray / menu bar icon) done. Next: M3 (Windows build in CI + first check on her PC).

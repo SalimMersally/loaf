@@ -1,3 +1,6 @@
+import trayIcon1x from '../../../assets/icons/tray.png';
+import trayIcon2x from '../../../assets/icons/tray@2x.png';
+import { iconFrom } from './icon';
 import type { Platform } from './platform';
 
 export const windowsPlatform: Platform = {
@@ -14,5 +17,14 @@ export const windowsPlatform: Platform = {
   keepOnTop(window) {
     // The 'screen-saver' level sits above the taskbar.
     window.setAlwaysOnTop(true, 'screen-saver');
+  },
+
+  trayIcon() {
+    return iconFrom(trayIcon1x, trayIcon2x);
+  },
+
+  openTrayMenuOnClick(tray) {
+    // Windows only opens the menu on a right-click by default.
+    tray.on('click', () => tray.popUpContextMenu());
   },
 };

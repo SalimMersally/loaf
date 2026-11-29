@@ -1,5 +1,8 @@
 import { app } from 'electron';
 
+import trayIcon1x from '../../../assets/icons/trayTemplate.png';
+import trayIcon2x from '../../../assets/icons/trayTemplate@2x.png';
+import { iconFrom } from './icon';
 import type { Platform } from './platform';
 
 export const macPlatform: Platform = {
@@ -21,4 +24,15 @@ export const macPlatform: Platform = {
     // skipTransformProcessType, this call brings the Dock icon back.
     window.setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true });
   },
+
+  trayIcon() {
+    const icon = iconFrom(trayIcon1x, trayIcon2x);
+    // Black on transparent: macOS recolors it for light mode, dark mode and
+    // while the menu is open.
+    icon.setTemplateImage(true);
+    return icon;
+  },
+
+  // macOS already opens the menu on a left click.
+  openTrayMenuOnClick() {},
 };

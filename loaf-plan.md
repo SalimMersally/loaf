@@ -104,7 +104,7 @@ loaf/
 ├── src/
 │   ├── main/                   # main process (Node)
 │   │   ├── main.ts             # entry + composition root: wires everything together
-│   │   ├── cat-window.ts       # the transparent cat window
+│   │   ├── cat-window.ts       # CatWindow: the transparent cat window (show, hide)
 │   │   ├── bar/                # pure domain: no Electron imports
 │   │   │   ├── geometry.ts     #   Point, Size, Rect
 │   │   │   └── seating.ts      #   Seat: where the cat sits; chooseSeat() for every layout (M4)
@@ -138,8 +138,9 @@ export interface Platform {
   readonly catWindowOptions: BrowserWindowConstructorOptions; // OS-specific window options
   hideAppIcon(): void; // no Dock icon (macOS)
   keepOnTop(win: BrowserWindow): void; // z-order rules for this OS
-  // added in their milestones:
-  // trayIconPath(): string;                                  .ico vs macOS template PNG (M2)
+  trayIcon(): NativeImage; // black template image (macOS) vs colored icon (Windows)
+  openTrayMenuOnClick(tray: Tray): void; // Windows only opens it on right-click by default
+  // added in its milestone:
   // probeBar(display: Display): Promise<BarInfo>;            where the bar is, section 5 (M4)
 }
 ```
@@ -298,13 +299,17 @@ _Learn:_ main vs renderer, window options, screen geometry, app lifecycle.
 
 So it can be controlled (and closed) without a terminal. Comes before the Windows check, so the first install on her PC can be quit without Task Manager.
 
-- [ ] Tray icon (Windows) / menu bar icon (macOS) with a menu: **Hide / Show**, **Reset position**, **Quit**
-- [ ] Single instance: `app.requestSingleInstanceLock()` so launching twice doesn't create two cats
+- [x] `CatWindow` class wrapping the Electron window: `show()`, `hide()`, `isShown`, a shown/hidden event
+- [x] Tray icon (Windows) / menu bar icon (macOS) with a menu: **Hide Loaf / Show Loaf** (one item, label follows the cat), **Quit Loaf**. Reset position waits for dragging (M8)
+- [x] Platform port: `trayIcon()` (black template image on macOS, colored on Windows) and one click opens the menu on both OSes
+- [x] Placeholder tray icons (1× and 2×), bundled into the main build by Vite, so dev and packaged work the same. Final icons in M13
+- [x] Single instance: `app.requestSingleInstanceLock()`; launching again shows the cat if it was hidden
+- [x] Hidden state isn't remembered across restarts yet (needs the config file from M8)
 
 **Done when**
 
 - Cat can be hidden, shown and quit from the icon
-- Launching the app twice still gives one cat
+- Launching the app twice still gives one cat, and launching it while the cat is hidden brings it back
 
 ---
 
@@ -401,6 +406,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 - [ ] Mouse down + move in the renderer → send the new x over IPC; main moves the window with **y locked** to the current seat
 - [ ] Clamp x to the seat's `minX` / `maxX` (so on a partial Dock, it stops at the Dock's ends)
 - [ ] Tell click from drag (moved more than ~4 px = drag, no reaction)
+- [ ] **Reset position** in the tray menu (moved here from M2: nothing moves the cat before dragging)
 - [ ] `config.ts`: save position to `config.json` on drop (as a fraction along the seat, so it survives Dock size changes); restore on startup
 - [ ] ⚠️ Don't use CSS `-webkit-app-region: drag`. On Windows, drag regions swallow mouse clicks, so the cat can't be clicked anymore. (It may seem fine on the Mac, which is exactly why to avoid it.)
 
@@ -493,6 +499,9 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 | Dock icon comes back (macOS)                               | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`                                                                                                        |
 | Cat sits a few px too high, paws not over the Dock (macOS) | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                                                                                                                     |
 | Menu bar icon invisible in light or dark mode              | Use a template image (file name ending in `Template.png`)                                                                                                                                       |
+| Tray / menu bar icon disappears after a while              | The `Tray` object was garbage-collected: keep a reference for the app's whole life                                                                                                              |
+| Tray icon not visible on Windows 11                        | New icons go into the `^` overflow: drag it out, or _Settings → Personalization → Taskbar → Other system tray icons_                                                                            |
+| Menu bar icon missing on a MacBook with a notch            | Too many menu bar icons: it's hidden behind the notch. Cmd-drag icons to make room                                                                                                              |
 | Cat floats past the end of the Dock                        | Dock span unknown or stale: check the Accessibility permission, re-probe more often                                                                                                             |
 | Magnified Dock icons poke into the cat                     | Expected while hovering; optional: cat ducks while the cursor is over the Dock                                                                                                                  |
 | macOS top gap mistaken for a bar                           | It's the menu bar; ignore the top edge on macOS                                                                                                                                                 |
