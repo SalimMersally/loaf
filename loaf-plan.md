@@ -260,7 +260,7 @@ The early check after M2 matters: taskbar positioning and z-order are the riskie
 
 ## 8. Milestones
 
-Each milestone ends with something runnable. One branch / PR per milestone, merged when its **Done when** list passes. Unless stated otherwise, "done" is checked on the Mac.
+Each milestone ends with something runnable. One commit per milestone, straight on `main`, once its **Done when** list passes. Unless stated otherwise, "done" is checked on the Mac.
 
 ### M1: A cat sits on the bar
 

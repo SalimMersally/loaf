@@ -2,7 +2,7 @@
 
 A tiny pixel-art cat that sits on the Windows taskbar or the macOS Dock. It's a gift for my sister (Windows is the main target), and I develop on a Mac.
 
-**The plan is the starting point: [loaf-plan.md](loaf-plan.md).** Read the sections a milestone touches before discussing it. When we change a decision, update the plan in the same PR so it stays true.
+**The plan is the starting point: [loaf-plan.md](loaf-plan.md).** Read the sections a milestone touches before discussing it. When we change a decision, update the plan in the same commit so it stays true.
 
 ## How we work
 
@@ -38,7 +38,7 @@ Electron + TypeScript (Electron Forge, `vite-typescript` template), a plain `<ca
 
 ## Workflow
 
-- One branch and one PR per milestone (`m1-cat-on-bar`, `m2-windows-ci`, …), merged when the milestone's **Done when** list passes.
+- No branches or PRs: one commit per milestone, straight on `main`, made once its **Done when** list passes. Small fixes and doc changes between milestones get their own commits.
 - Tick the milestone's checkboxes in `loaf-plan.md` as tasks land.
 - Done is checked on the Mac unless the plan says otherwise. Windows-only behavior gets checked on my sister's PC (after M2, M11, M13) or in a Windows 11 ARM VM as a fallback.
 - Known gotchas and their fixes are in section 9 of the plan. Check there first when something looks wrong.
