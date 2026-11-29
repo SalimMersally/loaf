@@ -1,0 +1,57 @@
+# Loaf
+
+A tiny pixel-art cat that sits on the Windows taskbar or the macOS Dock. It's a gift for my sister (Windows is the main target), and I develop on a Mac.
+
+**The plan is the starting point: [loaf-plan.md](loaf-plan.md).** Read the sections a milestone touches before discussing it. When we change a decision, update the plan in the same PR so it stays true.
+
+## How we work
+
+- **Teach as we go.** I know JavaScript, TypeScript and Angular, but not Electron, and I've never built a desktop app. Explain new concepts (Electron's processes, IPC, window options, how the OS treats windows, packaging) when they come up. Compare them to web / Angular when that helps, and say *why* we do something, not just what. Explanations go in the chat, not in long code comments.
+- **Milestone loop.** The plan isn't a contract. For each milestone:
+  1. Explain what it involves and what I'll learn from it.
+  2. Propose changes to its scope or approach. We agree on them together before any code.
+  3. Update the plan to match.
+  4. Implement, explaining along the way.
+  5. Check the milestone's **Done when** list.
+- **No tests.** Don't write unit tests. The plan's Vitest tasks are dropped; remove them from the plan as we reach each milestone. Code is verified by running the app.
+- **Code quality matters more because I won't read every line.** Keep the code clean, readable and maintainable:
+  - SOLID, and design patterns where they fit
+  - DDD: a clear domain model in domain language (bar, seat, skin, mood…), kept apart from Electron and the OS
+  - Ports and adapters for anything OS- or Electron-specific
+  - Small focused modules, clear names, no dead code
+  - Use a pattern when it makes the code clearer, not for its own sake
+- **Git.** Commit and push without asking.
+
+## Stack
+
+Electron + TypeScript (Electron Forge, `vite-typescript` template), a plain `<canvas>` renderer with no UI framework, and a JSON config in `userData`. The Windows installer is built in GitHub Actions; macOS builds are made locally.
+
+## Rules that hold across milestones
+
+- **OS differences live only in `src/main/platform/`.** No `process.platform` checks anywhere else.
+- **`src/main/bar/` is pure domain**: no Electron imports. Seating (`chooseSeat`) is a plain function of the bar layout.
+- **Renderer decides, main does.** The renderer sends intents over IPC through `preload.ts` (`contextBridge`). The main process moves windows and touches the OS.
+- **Never use `-webkit-app-region: drag`.** It swallows clicks on Windows. Implement dragging by hand (M8).
+- **Pixel art stays crisp**: integer scaling only, `imageSmoothingEnabled = false`, `image-rendering: pixelated`.
+- **Keep it idle-cheap**: redraw only when the frame changes, and poll only when it's needed (cursor polling only while the bar is auto-hidden).
+- Linux is a non-goal. Don't add Linux makers or code paths.
+
+## Workflow
+
+- One branch and one PR per milestone (`m1-cat-on-bar`, `m2-windows-ci`, …), merged when the milestone's **Done when** list passes.
+- Tick the milestone's checkboxes in `loaf-plan.md` as tasks land.
+- Done is checked on the Mac unless the plan says otherwise. Windows-only behavior gets checked on my sister's PC (after M2, M11, M13) or in a Windows 11 ARM VM as a fallback.
+- Known gotchas and their fixes are in section 9 of the plan. Check there first when something looks wrong.
+
+## Commands
+
+The app isn't scaffolded yet (M1, first task). Once it is:
+
+```bash
+npm start      # run the app in dev
+npm run make   # build installers (Windows .exe in CI, macOS .zip locally)
+```
+
+## Status
+
+M1 (A cat sits on the bar), not started.

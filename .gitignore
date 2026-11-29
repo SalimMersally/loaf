@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output (Electron Forge + Vite)
+out/
+.vite/
+dist/
+*.tsbuildinfo
+
+# Tests
+coverage/
+
+# Logs
+*.log
+logs/
+
+# Env / secrets
+.env
+.env.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json
