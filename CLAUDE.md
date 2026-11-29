@@ -61,4 +61,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M8 (Drag along the bar and remember position) done. Next: M9 (Settings window).
+M9 (Settings window) done. Next: M10 (Skins).

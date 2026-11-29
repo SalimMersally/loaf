@@ -32,11 +32,18 @@ const AUTO_HIDE = {
  */
 const CHANGE_SETTLE_MS = 250;
 
+/** What seating depends on that the user can change in the settings. */
+export interface SeatingSettings {
+  footprint: CatFootprint;
+  /** Along the resting seat: 0 is its left end, 1 its right end. */
+  position: number;
+}
+
 /**
  * Keeps the cat seated: probes the bar whenever the screen changes, follows
  * an auto-hiding bar as it slides in and out, and moves the cat along its
- * seat when it's dragged. Where the cat sits along its resting seat is
- * reported through `onPositionChange`, to be saved.
+ * seat when it's dragged. A drop is reported through `onPositionChange`, to
+ * be saved.
  */
 export class SeatKeeper {
   private bar: BarInfo | undefined;
@@ -47,13 +54,17 @@ export class SeatKeeper {
   private hopDownTimer: NodeJS.Timeout | undefined;
   private settleTimer: NodeJS.Timeout | undefined;
 
+  private footprint: CatFootprint;
+  private position: number;
+
   constructor(
     private readonly platform: Platform,
-    private readonly footprint: CatFootprint,
-    /** Along the resting seat: 0 is its left end, 1 its right end. */
-    private position: number,
+    settings: SeatingSettings,
     private readonly onPositionChange: (position: number) => void,
-  ) {}
+  ) {
+    this.footprint = settings.footprint;
+    this.position = settings.position;
+  }
 
   /** Probes the bar and returns where the cat should be right now. */
   async findSpot(): Promise<Point> {
@@ -91,10 +102,10 @@ export class SeatKeeper {
     this.onPositionChange(this.position);
   }
 
-  /** Puts the cat back in the middle of its seat. */
-  resetPosition(): void {
-    this.position = 0.5;
-    this.onPositionChange(this.position);
+  /** The user changed the settings: re-seats the cat with the new ones. */
+  apply(settings: SeatingSettings): void {
+    this.footprint = settings.footprint;
+    this.position = settings.position;
     this.moveCat();
   }
 

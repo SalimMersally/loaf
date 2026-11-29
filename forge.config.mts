@@ -26,15 +26,22 @@ const config: ForgeConfig = {
         },
         {
           // The bridge between main and the cat's page (window.loaf).
-          entry: 'src/preload/preload.ts',
+          entry: 'src/preload/cat-preload.ts',
+          config: 'vite.preload.config.mts',
+          target: 'preload',
+        },
+        {
+          // The bridge between main and the settings page (window.loafSettings).
+          entry: 'src/preload/settings-preload.ts',
           config: 'vite.preload.config.mts',
           target: 'preload',
         },
       ],
       renderer: [
         {
-          // Forge turns this name into the CAT_WINDOW_VITE_* constants.
-          name: 'cat_window',
+          // Both pages (index.html, settings.html) in one build. Forge turns
+          // this name into the PAGES_VITE_* constants.
+          name: 'pages',
           config: 'vite.renderer.config.mts',
         },
       ],

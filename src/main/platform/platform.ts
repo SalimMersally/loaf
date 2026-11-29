@@ -36,4 +36,7 @@ export interface Platform {
 
   /** Make a plain left click open the tray menu. */
   openTrayMenuOnClick(tray: Tray): void;
+
+  /** Shows a normal window (like Settings) in front of every other app's windows. */
+  showInFront(window: BrowserWindow): void;
 }

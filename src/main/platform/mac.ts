@@ -70,4 +70,12 @@ export const macPlatform: Platform = {
 
   // macOS already opens the menu on a left click.
   openTrayMenuOnClick() {},
+
+  showInFront(window) {
+    window.show();
+    // Loaf is an accessory app (no Dock icon), which macOS doesn't bring to
+    // the front by itself.
+    app.focus({ steal: true });
+    window.focus();
+  },
 };

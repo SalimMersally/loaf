@@ -1,8 +1,9 @@
 import { BrowserWindow, type IpcMainEvent, ipcMain } from 'electron';
-import path from 'node:path';
 
-import { CHANNELS } from '../shared/loaf-api';
+import { CHANNELS } from '../shared/channels';
+import type { Settings } from '../shared/settings';
 import type { Point, Size } from './bar/geometry';
+import { loadPage, preloadPath } from './pages';
 import type { Platform } from './platform/platform';
 
 /** Window moves during a jump happen at about 60 steps a second. */
@@ -21,7 +22,12 @@ export class CatWindow {
   private readonly window: BrowserWindow;
   private motion: ReturnType<typeof setInterval> | undefined;
 
-  constructor(platform: Platform, size: Size, position: Point) {
+  constructor(
+    platform: Platform,
+    size: Size,
+    position: Point,
+    private settings: Settings,
+  ) {
     this.window = new BrowserWindow({
       ...platform.catWindowOptions,
       x: position.x,
@@ -37,15 +43,14 @@ export class CatWindow {
       focusable: false,
       // Shown once the page has painted (below), so there's no empty flash.
       show: false,
-      webPreferences: {
-        // Built next to main.cjs by Forge's Vite plugin.
-        preload: path.join(__dirname, 'preload.cjs'),
-      },
+      webPreferences: { preload: preloadPath('cat-preload') },
     });
 
     platform.keepOnTop(this.window);
     this.window.once('ready-to-show', () => this.show());
-    this.loadPage();
+    // Every time the page (re)loads, it gets the current settings.
+    this.window.webContents.on('did-finish-load', () => this.sendSettings());
+    loadPage(this.window, 'index.html');
   }
 
   get isShown(): boolean {
@@ -59,6 +64,17 @@ export class CatWindow {
 
   hide(): void {
     this.window.hide();
+  }
+
+  /** Gives the cat's page the new settings (which moves are on). */
+  showSettings(settings: Settings): void {
+    this.settings = settings;
+    this.sendSettings();
+  }
+
+  /** Makes the cat's window a new size, for a new cat size. */
+  resize(size: Size): void {
+    this.window.setSize(size.width, size.height);
   }
 
   /** Moves the cat so its window's top-left corner is at `position`. */
@@ -131,13 +147,7 @@ export class CatWindow {
     this.motion = undefined;
   }
 
-  private loadPage(): void {
-    if (CAT_WINDOW_VITE_DEV_SERVER_URL) {
-      void this.window.loadURL(CAT_WINDOW_VITE_DEV_SERVER_URL);
-    } else {
-      void this.window.loadFile(
-        path.join(__dirname, `../renderer/${CAT_WINDOW_VITE_NAME}/index.html`),
-      );
-    }
+  private sendSettings(): void {
+    this.window.webContents.send(CHANNELS.settings, this.settings);
   }
 }

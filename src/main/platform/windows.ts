@@ -46,4 +46,9 @@ export const windowsPlatform: Platform = {
     // Windows only opens the menu on a right-click by default.
     tray.on('click', () => tray.popUpContextMenu());
   },
+
+  showInFront(window) {
+    window.show();
+    window.focus();
+  },
 };

@@ -1,4 +1,4 @@
-import type { AnimationName } from '../shared/skin';
+import type { AnimationName } from '../../shared/skin';
 
 /** What the cat is doing. */
 export type CatState =

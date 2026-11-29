@@ -3,6 +3,12 @@ import { app, Menu, type MenuItemConstructorOptions, Tray } from 'electron';
 import type { CatWindow } from './cat-window';
 import type { Platform } from './platform/platform';
 
+/** What the menu's items do, beyond showing, hiding and quitting. */
+export interface TrayActions {
+  resetPosition(): void;
+  openSettings(): void;
+}
+
 /** Loaf's icon in the macOS menu bar or the Windows tray, and its menu. */
 export class LoafTray {
   private readonly tray: Tray;
@@ -10,7 +16,7 @@ export class LoafTray {
   constructor(
     platform: Platform,
     private readonly cat: CatWindow,
-    private readonly resetPosition: () => void,
+    private readonly actions: TrayActions,
   ) {
     this.tray = new Tray(platform.trayIcon());
     this.tray.setToolTip('Loaf');
@@ -28,7 +34,8 @@ export class LoafTray {
       this.cat.isShown
         ? { label: 'Hide Loaf', click: () => this.cat.hide() }
         : { label: 'Show Loaf', click: () => this.cat.show() },
-      { label: 'Reset Position', click: () => this.resetPosition() },
+      { label: 'Reset Position', click: () => this.actions.resetPosition() },
+      { label: 'Settings…', click: () => this.actions.openSettings() },
       { type: 'separator' },
       { label: 'Quit Loaf', click: () => app.quit() },
     ];

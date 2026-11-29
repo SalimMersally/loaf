@@ -104,29 +104,48 @@ loaf/
 ├── src/
 │   ├── main/                   # main process (Node)
 │   │   ├── main.ts             # entry + composition root: wires everything together
-│   │   ├── cat-window.ts       # CatWindow: the transparent cat window (show, hide)
-│   │   ├── bar/                # pure domain: no Electron imports
-│   │   │   ├── geometry.ts     #   Point, Size, Rect
-│   │   │   └── seating.ts      #   Seat: where the cat sits; chooseSeat() for every layout (M4)
-│   │   ├── platform/           # the only place with OS differences
-│   │   │   ├── platform.ts     #   the port: what Loaf needs from the OS
-│   │   │   ├── index.ts        #   picks the adapter by process.platform
-│   │   │   ├── windows.ts      #   adapter
-│   │   │   └── mac.ts          #   adapter
+│   │   ├── cat-window.ts       # CatWindow: the transparent cat window (show, hide, move, jump)
+│   │   ├── settings-window.ts  # the settings window                (M9)
+│   │   ├── pages.ts            # loads a page in dev or packaged    (M9)
+│   │   ├── seat-keeper.ts      # keeps the cat seated as things change (M4)
+│   │   ├── settings-store.ts   # owns the settings: validate, save, broadcast (M9)
+│   │   ├── config.ts           # config.json: validated read, atomic write (M8)
 │   │   ├── tray.ts             # tray / menu bar icon + menu        (M2)
-│   │   └── config.ts           # load / validate / save config.json (M8)
-│   ├── preload/preload.ts      # the IPC bridge: window.loaf         (M7)
-│   ├── shared/skin.ts          # skin.json types, used by main and renderer (M5)
+│   │   ├── bar/                # pure domain: no Electron imports
+│   │   │   ├── geometry.ts     #   Point, Size, Rect, DisplayArea
+│   │   │   ├── bar.ts          #   BarInfo, shownBar()              (M4)
+│   │   │   └── seating.ts      #   Seat, restingSeat(), seatOnShowingBar(), positions along a seat
+│   │   └── platform/           # the only place with OS differences
+│   │       ├── platform.ts     #   the port: what Loaf needs from the OS
+│   │       ├── index.ts        #   picks the adapter by process.platform
+│   │       ├── windows.ts      #   adapter
+│   │       ├── mac.ts          #   adapter
+│   │       └── mac-dock.ts     #   reads and watches the Dock's settings (M4, M8)
+│   ├── preload/
+│   │   ├── cat-preload.ts      # window.loaf for the cat's page     (M7)
+│   │   └── settings-preload.ts # window.loafSettings for the settings page (M9)
+│   ├── shared/                 # used by main and the pages
+│   │   ├── skin.ts             #   skin.json types                  (M5)
+│   │   ├── timings.ts          #   behaviour timings                (M7)
+│   │   ├── settings.ts         #   Settings: type, defaults, ranges, validation (M9)
+│   │   ├── channels.ts         #   IPC channel names                (M9)
+│   │   ├── cat-api.ts          #   window.loaf                      (M7)
+│   │   └── settings-api.ts     #   window.loafSettings              (M9)
 │   └── renderer/
-│       ├── renderer.ts         # the page's composition root        (M5)
-│       ├── skin-images.ts      # the skin's PNG strips, bundled by Vite (M5)
-│       ├── animator.ts         # plays a strip: which frame, when the next is due (M5)
-│       ├── cat-canvas.ts       # draws one frame, crisp at any display scale (M5)
-│       └── cat-brain.ts        # the cat's state machine            (M6)
+│       ├── cat/                # the cat's page
+│       │   ├── renderer.ts     #   composition root                 (M5)
+│       │   ├── skin-images.ts  #   the skin's PNG strips, bundled by Vite (M5)
+│       │   ├── animator.ts     #   plays a strip: which frame, when the next is due (M5)
+│       │   ├── cat-canvas.ts   #   draws one frame, crisp at any display scale (M5)
+│       │   ├── cat-brain.ts    #   the cat's state machine          (M6)
+│       │   ├── life-clock.ts   #   random blinks, stretches, sleep  (M7)
+│       │   └── pointer.ts      #   click vs drag, hover cursor      (M8)
+│       └── settings/           # the settings page                  (M9)
 ├── assets/
 │   ├── skins/default/          # sprite strips + skin.json
 │   └── icons/                  # app icons, tray icons (incl. macOS template image)
-├── index.html                  # the cat window's page
+├── index.html                  # the cat's page
+├── settings.html               # the settings page                  (M9)
 └── forge.config.mts
 ```
 
@@ -464,15 +483,23 @@ Result on the Mac: drags follow the mouse along the floor, clicks still hop, a c
 
 ### M9: Settings window
 
-- [ ] Tray / menu bar → **Settings…** opens a small normal window (plain HTML form is enough)
-- [ ] Options: size (1×–4×), animation speed, enabled moves, sleep timeout, position presets (left / center / right), **where to sit** (_Auto_ / _Always on the floor_)
-- [ ] `config.ts`: load → fill defaults / validate → save; broadcast changes to the cat window via IPC
-- [ ] Changes apply live, no restart
+- [x] Tray / menu bar → **Settings…** opens a small normal window: one at a time (reopening brings it forward), closing really closes it, brought to the front explicitly on macOS (Loaf is an accessory app)
+- [x] Settings, applied as you touch them (no Save button): size 1, 2 or 3 (default 2), drawn at 2×, 3× and 4× (1× is too small), position (Left / Middle / Right, the same position dragging and Reset use; default Right) and which moves the cat makes (blink / stretch / sleep). Speed, the sleep timeout and "where to sit" were tried and dropped: not needed
+- [x] On the floor the cat keeps 24 pt from the screen's left and right edges (out of the rounded corners), so Left and Right have some padding
+- [x] `src/shared/settings.ts`: the `Settings` type, defaults, ranges and one validation function, used for `config.json` and for every change from the settings page
+- [x] Main owns the settings (`SettingsStore`): validates each change, saves once changes settle (300 ms), broadcasts to both pages
+- [x] Main applies size and position; the cat page applies the moves
+- [x] Two pages, two preloads, least privilege: the settings page can read and change settings but not move the cat; the cat page only receives settings. Each preload remembers the latest settings, so a page that subscribes late still gets them
+- [x] One Vite build for both pages (`index.html` + `settings.html`), renamed from `cat_window` to `pages`; page code in `src/renderer/cat/` and `src/renderer/settings/`
+- [x] Plain HTML form with native controls, `color-scheme: light dark`; the window fits the form (300 × 256)
 
 **Done when**
 
 - Every setting changes the cat immediately and survives a restart
 - Deleting `config.json` falls back to defaults cleanly
+- Settings opens in front of other windows, and only once
+
+Result on the Mac: every setting applies live and survives a restart; no `config.json` gives size 2 at the right (24 pt from the edge); an older `config.json` with extra keys still loads (they're dropped at the next save); the packaged app builds both pages and both preloads.
 
 ---
 

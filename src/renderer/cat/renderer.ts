@@ -2,7 +2,7 @@
 // pieces together: clicks and the life clock send events to the brain, the
 // brain picks an animation, the animator plays it on the canvas. Drags go to
 // main, which moves the window.
-import { type AnimationName, defaultSkin } from '../shared/skin';
+import { type AnimationName, defaultSkin } from '../../shared/skin';
 import { Animator } from './animator';
 import { CatBrain, type CatEvent } from './cat-brain';
 import { CatCanvas } from './cat-canvas';
@@ -50,6 +50,12 @@ async function start(): Promise<void> {
 
   // Main tells us when the cat jumps onto or off an auto-hidden bar.
   window.loaf.onHop(() => tell('hopped'));
+
+  // Which moves are on is this page's part of the settings.
+  window.loaf.onSettingsChange((settings) => life.apply(settings));
+
+  // A new size resizes the window: draw at the new size right away.
+  window.addEventListener('resize', () => canvas.redraw());
 
   play(brain.animation);
   life.start();

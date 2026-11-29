@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Only load things that ship with the app: no remote code. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <title>Loaf Settings</title>
+    <link rel="stylesheet" href="./src/renderer/settings/settings.css" />
+  </head>
+  <body>
+    <main>
+      <section>
+        <h2>Size</h2>
+        <label class="row">
+          <input type="range" id="size" />
+          <output id="size-value"></output>
+        </label>
+      </section>
+
+      <section>
+        <h2>Position</h2>
+        <div class="buttons">
+          <button type="button" data-position="0">Left</button>
+          <button type="button" data-position="0.5">Middle</button>
+          <button type="button" data-position="1">Right</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Moves</h2>
+        <label class="check"><input type="checkbox" id="blink" /> Blinks</label>
+        <label class="check">
+          <input type="checkbox" id="stretch" /> Stretches
+        </label>
+        <label class="check">
+          <input type="checkbox" id="sleep" /> Falls asleep
+        </label>
+      </section>
+    </main>
+    <script type="module" src="./src/renderer/settings/settings.ts"></script>
+  </body>
+</html>

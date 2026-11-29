@@ -16,6 +16,9 @@ export interface Seat {
   maxX: number;
 }
 
+/** On the floor, the cat keeps this far from the screen's left and right edges (and their rounded corners). */
+const FLOOR_EDGE_GAP = 24;
+
 /**
  * Where the cat lives: on a shown bar at the bottom (only along the part the
  * bar covers), otherwise on the floor, the bottom edge of the screen. Beside
@@ -83,7 +86,10 @@ function floorSeat(display: DisplayArea, cat: CatFootprint): Seat {
     // Nothing on the floor for the paws to hang over.
     y: bounds.y + bounds.height - cat.height,
     ...leftEdgeRange(
-      { minX: workArea.x, maxX: workArea.x + workArea.width },
+      {
+        minX: workArea.x + FLOOR_EDGE_GAP,
+        maxX: workArea.x + workArea.width - FLOOR_EDGE_GAP,
+      },
       cat,
     ),
   };

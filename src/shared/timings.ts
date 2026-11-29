@@ -1,5 +1,4 @@
-// Every timing in the cat's behaviour, in one place for both processes.
-// They become settings in M9.
+// The cat's behaviour timings, in one place for both processes.
 
 /** A random wait, picked fresh each time between `min` and `max` ms. */
 export interface Between {

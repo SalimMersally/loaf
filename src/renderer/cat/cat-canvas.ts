@@ -1,4 +1,4 @@
-import type { Skin } from '../shared/skin';
+import type { Skin } from '../../shared/skin';
 
 /**
  * The canvas the cat is drawn on. It's sized in real screen pixels (its CSS
@@ -7,6 +7,7 @@ import type { Skin } from '../shared/skin';
  */
 export class CatCanvas {
   private readonly context: CanvasRenderingContext2D;
+  private shown: { strip: HTMLImageElement; frame: number } | undefined;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -20,6 +21,7 @@ export class CatCanvas {
 
   /** Draws frame number `frame` of a strip, filling the canvas. */
   draw(strip: HTMLImageElement, frame: number): void {
+    this.shown = { strip, frame };
     this.fitToScreenPixels();
     const { frameWidth, frameHeight } = this.skin;
     const { width, height } = this.canvas;
@@ -38,6 +40,11 @@ export class CatCanvas {
       width,
       height,
     );
+  }
+
+  /** Draws the last frame again, for example once the window was resized. */
+  redraw(): void {
+    if (this.shown) this.draw(this.shown.strip, this.shown.frame);
   }
 
   /**

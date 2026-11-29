@@ -2,53 +2,78 @@ import { app } from 'electron';
 import started from 'electron-squirrel-startup';
 import path from 'node:path';
 
+import { pixelScale, type Settings } from '../shared/settings';
 import { defaultSkin } from '../shared/skin';
 import type { CatFootprint } from './bar/seating';
 import { CatWindow } from './cat-window';
 import { ConfigFile } from './config';
 import { currentPlatform } from './platform';
-import { SeatKeeper } from './seat-keeper';
+import type { Platform } from './platform/platform';
+import { type SeatingSettings, SeatKeeper } from './seat-keeper';
+import { SettingsStore } from './settings-store';
+import { SettingsWindow } from './settings-window';
 import { LoafTray } from './tray';
-
-/** Each sprite pixel is drawn as a SCALE × SCALE block. Becomes a setting in M9. */
-const SCALE = 3;
 
 // Kept for the app's whole life: a Tray that nothing references gets
 // garbage-collected, and its icon disappears.
 // oxlint-disable-next-line no-unused-vars -- only held, never read
 let tray: LoafTray | undefined;
 
+/** The cat's size on screen, for the size chosen in the settings. */
+function footprintFor(size: number, platform: Platform): CatFootprint {
+  const skin = defaultSkin;
+  const scale = pixelScale(size);
+  return {
+    width: skin.frameWidth * scale,
+    height: skin.frameHeight * scale,
+    pawOverlap: platform.pawsCanOverlapBar ? skin.pawOverlap * scale : 0,
+  };
+}
+
+function seatingFor(settings: Settings, platform: Platform): SeatingSettings {
+  return {
+    footprint: footprintFor(settings.size, platform),
+    position: settings.position,
+  };
+}
+
 async function start(): Promise<void> {
   const platform = currentPlatform();
-  const skin = defaultSkin;
-  const catFootprint: CatFootprint = {
-    width: skin.frameWidth * SCALE,
-    height: skin.frameHeight * SCALE,
-    pawOverlap: platform.pawsCanOverlapBar ? skin.pawOverlap * SCALE : 0,
-  };
-
   const configFile = new ConfigFile(
     path.join(app.getPath('userData'), 'config.json'),
   );
-  const config = await configFile.load();
+  const settings = new SettingsStore(configFile, await configFile.load());
   const seats = new SeatKeeper(
     platform,
-    catFootprint,
-    config.position,
-    (position) => {
-      configFile.save({ ...config, position }).catch((error: unknown) => {
-        console.error('Could not save the cat position:', error);
-      });
-    },
+    seatingFor(settings.current, platform),
+    (position) => settings.update({ position }),
   );
 
   platform.hideAppIcon();
   // Find the spot first, so the window opens in the right place.
-  const cat = new CatWindow(platform, catFootprint, await seats.findSpot());
+  const cat = new CatWindow(
+    platform,
+    footprintFor(settings.current.size, platform),
+    await seats.findSpot(),
+    settings.current,
+  );
   seats.keepSeated(cat);
   cat.onDragTo((x) => seats.dragTo(x));
   cat.onDragEnd(() => seats.endDrag());
-  tray = new LoafTray(platform, cat, () => seats.resetPosition());
+
+  // Every change reaches everyone who applies part of it: main resizes and
+  // re-seats the cat, the cat's page takes the moves.
+  settings.onChange((changed) => {
+    cat.resize(footprintFor(changed.size, platform));
+    seats.apply(seatingFor(changed, platform));
+    cat.showSettings(changed);
+  });
+
+  const settingsWindow = new SettingsWindow(platform, settings);
+  tray = new LoafTray(platform, cat, {
+    resetPosition: () => settings.update({ position: 0.5 }),
+    openSettings: () => settingsWindow.open(),
+  });
 
   // Someone launched Loaf again (that copy quits right away, see below):
   // bring the cat back in case it was hidden.

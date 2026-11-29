@@ -1,4 +1,4 @@
-import type { Animation } from '../shared/skin';
+import type { Animation } from '../../shared/skin';
 
 /**
  * Plays one animation at a time by telling `showFrame` which frame to show.
