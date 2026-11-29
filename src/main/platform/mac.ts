@@ -12,6 +12,9 @@ export const macPlatform: Platform = {
     enableLargerThanScreen: true,
   },
 
+  // The cat's window level is above the Dock's, so the paws always stay on top.
+  pawsCanOverlapBar: true,
+
   hideAppIcon() {
     // Makes Loaf an "accessory" app: no Dock icon, no menu bar, not in Cmd+Tab.
     app.dock?.hide();

@@ -21,7 +21,7 @@ function start(): void {
   const catFootprint: CatFootprint = {
     width: SPRITE.width * SCALE,
     height: SPRITE.height * SCALE,
-    pawOverlap: SPRITE.pawOverlap * SCALE,
+    pawOverlap: platform.pawsCanOverlapBar ? SPRITE.pawOverlap * SCALE : 0,
   };
   const seat = seatOnBottomBar(
     screen.getPrimaryDisplay().workArea,

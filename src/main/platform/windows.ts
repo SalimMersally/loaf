@@ -11,6 +11,10 @@ export const windowsPlatform: Platform = {
     type: 'toolbar',
   },
 
+  // The taskbar is "always on top" too, and Windows brings it back in front
+  // whenever another app is clicked, which would hide the paws.
+  pawsCanOverlapBar: false,
+
   // Nothing app-level to hide on Windows: catWindowOptions already covers it.
   hideAppIcon() {},
 

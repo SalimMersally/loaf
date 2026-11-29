@@ -10,6 +10,9 @@ export interface Platform {
   /** OS-specific options for creating the cat window. */
   readonly catWindowOptions: BrowserWindowConstructorOptions;
 
+  /** Whether the cat can stay drawn over the bar's top edge, or must sit flush on it. */
+  readonly pawsCanOverlapBar: boolean;
+
   /** Hide Loaf's app-level icon, like the macOS Dock icon. */
   hideAppIcon(): void;
 

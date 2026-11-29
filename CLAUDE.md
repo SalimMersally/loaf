@@ -61,4 +61,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M2 (Tray / menu bar icon) done. Next: M3 (Windows build in CI + first check on her PC).
+M3 (Windows build in CI + first check on her PC) done; the flush seat on Windows gets a quick look with the next install. Next: M4 (Any bar layout).

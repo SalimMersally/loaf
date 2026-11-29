@@ -136,6 +136,7 @@ Everything OS-specific lives behind one small port in `src/main/platform/` (port
 ```ts
 export interface Platform {
   readonly catWindowOptions: BrowserWindowConstructorOptions; // OS-specific window options
+  readonly pawsCanOverlapBar: boolean; // false on Windows: the taskbar fights for the top spot
   hideAppIcon(): void; // no Dock icon (macOS)
   keepOnTop(win: BrowserWindow): void; // z-order rules for this OS
   trayIcon(): NativeImage; // black template image (macOS) vs colored icon (Windows)
@@ -319,7 +320,8 @@ So it can be controlled (and closed) without a terminal. Comes before the Window
 - [x] Installer named `Loaf-Setup.exe`; `.gitattributes` keeps LF line endings so the format check passes on Windows
 - [x] Push, download `Loaf-Setup.exe` from the run's artifacts (first run: 1 min 48 s, 148 MB; it's almost all Electron, Loaf's own code is 14 KB)
 - [x] Publish each build to a _Latest build_ GitHub Release, so any PC can download it without signing in: <https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe> (artifacts need a GitHub login and come zipped)
-- [ ] Run the checklist below on my sister's PC, then fix what it finds (no speculative Windows fixes before that)
+- [x] Run the checklist below on my sister's PC, then fix what it finds (no speculative Windows fixes before that). Everything worked except the paw overlap: the bottom 6 px went over the taskbar after clicking the cat and behind it after clicking anything else
+- [x] Sit flush on the Windows taskbar: the port says whether the paws can overlap the bar (macOS yes, Windows no). The taskbar shares Windows' single "topmost" group with the cat, and Windows brings it back in front whenever another app is clicked
 
 **Checklist on her PC** (about 10 minutes)
 
@@ -383,6 +385,7 @@ Everything in section 5.
 - [ ] `cat-brain.ts`: a small state machine
 - [ ] Decide what spam-clicking does (ignore while reacting, or restart the reaction)
 - [ ] `cursor: pointer` over the cat
+- [ ] Windows: clicking the cat shouldn't take focus from the app she's typing in (non-focusable cat window), while clicks still reach the cat
 
 ```
            click
@@ -506,29 +509,29 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 
 ## 9. Known gotchas
 
-| Symptom                                                    | Fix                                                                                                                                                                                             |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cat goes behind the taskbar after clicking it              | `setAlwaysOnTop(true, 'screen-saver')`; re-apply on `blur` if it still happens                                                                                                                  |
-| Cat disappears when switching Spaces (macOS)               | `setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })`                                                                                                                           |
-| Dock icon comes back (macOS)                               | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`                                                                                                        |
-| Cat sits a few px too high, paws not over the Dock (macOS) | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                                                                                                                     |
-| Menu bar icon invisible in light or dark mode              | Use a template image (file name ending in `Template.png`)                                                                                                                                       |
-| Tray / menu bar icon disappears after a while              | The `Tray` object was garbage-collected: keep a reference for the app's whole life                                                                                                              |
-| Tray icon not visible on Windows 11                        | New icons go into the `^` overflow: drag it out, or _Settings → Personalization → Taskbar → Other system tray icons_                                                                            |
-| Menu bar icon missing on a MacBook with a notch            | Too many menu bar icons: it's hidden behind the notch. Cmd-drag icons to make room                                                                                                              |
-| Cat floats past the end of the Dock                        | Dock span unknown or stale: check the Accessibility permission, re-probe more often                                                                                                             |
-| Magnified Dock icons poke into the cat                     | Expected while hovering; optional: cat ducks while the cursor is over the Dock                                                                                                                  |
-| macOS top gap mistaken for a bar                           | It's the menu bar; ignore the top edge on macOS                                                                                                                                                 |
-| Hidden bar detected as "no bar at all"                     | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden                                                                                                             |
-| Blurry pixel art                                           | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                                                                                                                    |
-| Animation pauses or stutters                               | `webPreferences: { backgroundThrottling: false }`                                                                                                                                               |
-| Clicks don't reach the cat (Windows)                       | Don't use `-webkit-app-region: drag`; implement dragging manually                                                                                                                               |
-| Big transparent window blocks clicks behind it             | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
-| Mac build shared with someone else is blocked              | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
-| Packaged app shows nothing, `npm start` works              | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
-| CI lint fails on every file (Windows)                      | Git checked files out with CRLF line endings: `.gitattributes` with `* text=auto eol=lf`                                                                                                        |
-| CI publish can't find the file it downloaded               | upload-artifact keeps the folders after a wildcard (`**/x.exe` arrives as `x64/x.exe`): upload an exact path                                                                                    |
-| Cat keeps showing after stopping `npm start`               | Only `npm` got the stop signal (IDE stop button, closed panel), and Forge doesn't pass it on to Electron. Quit with Ctrl+C in the terminal; clean up with `pkill -f loaf/node_modules/electron` |
+| Symptom                                                               | Fix                                                                                                                                                                                             |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cat's paws go behind the taskbar after clicking another app (Windows) | The taskbar is topmost too, and Windows brings it to the front on every click elsewhere: sit flush, no overlap (`pawsCanOverlapBar: false`)                                                     |
+| Cat disappears when switching Spaces (macOS)                          | `setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })`                                                                                                                           |
+| Dock icon comes back (macOS)                                          | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`                                                                                                        |
+| Cat sits a few px too high, paws not over the Dock (macOS)            | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                                                                                                                     |
+| Menu bar icon invisible in light or dark mode                         | Use a template image (file name ending in `Template.png`)                                                                                                                                       |
+| Tray / menu bar icon disappears after a while                         | The `Tray` object was garbage-collected: keep a reference for the app's whole life                                                                                                              |
+| Tray icon not visible on Windows 11                                   | New icons go into the `^` overflow: drag it out, or _Settings → Personalization → Taskbar → Other system tray icons_                                                                            |
+| Menu bar icon missing on a MacBook with a notch                       | Too many menu bar icons: it's hidden behind the notch. Cmd-drag icons to make room                                                                                                              |
+| Cat floats past the end of the Dock                                   | Dock span unknown or stale: check the Accessibility permission, re-probe more often                                                                                                             |
+| Magnified Dock icons poke into the cat                                | Expected while hovering; optional: cat ducks while the cursor is over the Dock                                                                                                                  |
+| macOS top gap mistaken for a bar                                      | It's the menu bar; ignore the top edge on macOS                                                                                                                                                 |
+| Hidden bar detected as "no bar at all"                                | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden                                                                                                             |
+| Blurry pixel art                                                      | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                                                                                                                    |
+| Animation pauses or stutters                                          | `webPreferences: { backgroundThrottling: false }`                                                                                                                                               |
+| Clicks don't reach the cat (Windows)                                  | Don't use `-webkit-app-region: drag`; implement dragging manually                                                                                                                               |
+| Big transparent window blocks clicks behind it                        | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
+| Mac build shared with someone else is blocked                         | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
+| Packaged app shows nothing, `npm start` works                         | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
+| CI lint fails on every file (Windows)                                 | Git checked files out with CRLF line endings: `.gitattributes` with `* text=auto eol=lf`                                                                                                        |
+| CI publish can't find the file it downloaded                          | upload-artifact keeps the folders after a wildcard (`**/x.exe` arrives as `x64/x.exe`): upload an exact path                                                                                    |
+| Cat keeps showing after stopping `npm start`                          | Only `npm` got the stop signal (IDE stop button, closed panel), and Forge doesn't pass it on to Electron. Quit with Ctrl+C in the terminal; clean up with `pkill -f loaf/node_modules/electron` |
 
 ---
 
