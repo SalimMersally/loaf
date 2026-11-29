@@ -36,11 +36,12 @@ jobs:
       - run: npm run lint
       - run: npm run make
 
-      # Hands the installer to the publish job.
+      # Hands the installer to the publish job. An exact path, no wildcard:
+      # with one, the x64/ folder would be kept inside the artifact.
       - uses: actions/upload-artifact@v7
         with:
           name: Loaf-Setup
-          path: out/make/squirrel.windows/**/Loaf-Setup.exe
+          path: out/make/squirrel.windows/x64/Loaf-Setup.exe
           if-no-files-found: error
           retention-days: 1
 

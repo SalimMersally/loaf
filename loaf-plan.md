@@ -527,6 +527,7 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 | Mac build shared with someone else is blocked              | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
 | Packaged app shows nothing, `npm start` works              | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
 | CI lint fails on every file (Windows)                      | Git checked files out with CRLF line endings: `.gitattributes` with `* text=auto eol=lf`                                                                                                        |
+| CI publish can't find the file it downloaded               | upload-artifact keeps the folders after a wildcard (`**/x.exe` arrives as `x64/x.exe`): upload an exact path                                                                                    |
 | Cat keeps showing after stopping `npm start`               | Only `npm` got the stop signal (IDE stop button, closed panel), and Forge doesn't pass it on to Electron. Quit with Ctrl+C in the terminal; clean up with `pkill -f loaf/node_modules/electron` |
 
 ---
