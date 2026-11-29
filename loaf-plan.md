@@ -486,23 +486,24 @@ States now: `Idle`, `Blinking`, `Stretching`, `Sleeping`, `WakingUp`, `Reacting`
 
 ## 9. Known gotchas
 
-| Symptom                                                    | Fix                                                                                             |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Cat goes behind the taskbar after clicking it              | `setAlwaysOnTop(true, 'screen-saver')`; re-apply on `blur` if it still happens                  |
-| Cat disappears when switching Spaces (macOS)               | `setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })`                           |
-| Dock icon comes back (macOS)                               | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`        |
-| Cat sits a few px too high, paws not over the Dock (macOS) | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                     |
-| Menu bar icon invisible in light or dark mode              | Use a template image (file name ending in `Template.png`)                                       |
-| Cat floats past the end of the Dock                        | Dock span unknown or stale: check the Accessibility permission, re-probe more often             |
-| Magnified Dock icons poke into the cat                     | Expected while hovering; optional: cat ducks while the cursor is over the Dock                  |
-| macOS top gap mistaken for a bar                           | It's the menu bar; ignore the top edge on macOS                                                 |
-| Hidden bar detected as "no bar at all"                     | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden             |
-| Blurry pixel art                                           | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                    |
-| Animation pauses or stutters                               | `webPreferences: { backgroundThrottling: false }`                                               |
-| Clicks don't reach the cat (Windows)                       | Don't use `-webkit-app-region: drag`; implement dragging manually                               |
-| Big transparent window blocks clicks behind it             | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                               |
-| Mac build shared with someone else is blocked              | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_       |
-| Packaged app shows nothing, `npm start` works              | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0` |
+| Symptom                                                    | Fix                                                                                                                                                                                             |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cat goes behind the taskbar after clicking it              | `setAlwaysOnTop(true, 'screen-saver')`; re-apply on `blur` if it still happens                                                                                                                  |
+| Cat disappears when switching Spaces (macOS)               | `setVisibleOnAllWorkspaces(true, { skipTransformProcessType: true })`                                                                                                                           |
+| Dock icon comes back (macOS)                               | `setVisibleOnAllWorkspaces` re-shows it unless you pass `skipTransformProcessType: true`                                                                                                        |
+| Cat sits a few px too high, paws not over the Dock (macOS) | macOS pushes windows back inside the screen: `enableLargerThanScreen: true`                                                                                                                     |
+| Menu bar icon invisible in light or dark mode              | Use a template image (file name ending in `Template.png`)                                                                                                                                       |
+| Cat floats past the end of the Dock                        | Dock span unknown or stale: check the Accessibility permission, re-probe more often                                                                                                             |
+| Magnified Dock icons poke into the cat                     | Expected while hovering; optional: cat ducks while the cursor is over the Dock                                                                                                                  |
+| macOS top gap mistaken for a bar                           | It's the menu bar; ignore the top edge on macOS                                                                                                                                                 |
+| Hidden bar detected as "no bar at all"                     | A hidden Dock leaves a strip of a few px; treat any gap under ~10 px as auto-hidden                                                                                                             |
+| Blurry pixel art                                           | Integer scale, `imageSmoothingEnabled = false`, `image-rendering: pixelated`                                                                                                                    |
+| Animation pauses or stutters                               | `webPreferences: { backgroundThrottling: false }`                                                                                                                                               |
+| Clicks don't reach the cat (Windows)                       | Don't use `-webkit-app-region: drag`; implement dragging manually                                                                                                                               |
+| Big transparent window blocks clicks behind it             | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
+| Mac build shared with someone else is blocked              | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
+| Packaged app shows nothing, `npm start` works              | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
+| Cat keeps showing after stopping `npm start`               | Only `npm` got the stop signal (IDE stop button, closed panel), and Forge doesn't pass it on to Electron. Quit with Ctrl+C in the terminal; clean up with `pkill -f loaf/node_modules/electron` |
 
 ---
 
