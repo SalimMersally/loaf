@@ -361,7 +361,8 @@ def side_loaf(breathe=0, eyes='closed', zed=None):
     # the body: a long rounded loaf resting on the ground
     body = stroke([(15, base - 6 - breathe * 0.5), (24, base - 6 - breathe * 0.5)], 6.5 + breathe * 0.5) \
         | rect(9, base - 5, 28, base)
-    body &= rect(0, 0, W - 1, base)
+    # cut flat at the front, where the head and paws hide it
+    body &= rect(13, 0, W - 1, base)
     s.shape(body)
     top = base - 12 - breathe
     s.where(body, lambda x, y: y < top + 4 and x > 16, 'c')  # patch along the back
@@ -391,6 +392,9 @@ def side_loaf(breathe=0, eyes='closed', zed=None):
     nx = round(cx - 0.5)
     s.dots({(nx, ey + 1), (nx + 1, ey + 1)}, 'p')
     s.dots({(nx - 1, ey + 2), (nx, ey + 3), (nx + 1, ey + 3), (nx + 2, ey + 2)}, 'k')
+    # two front paws tucked under the chin
+    for px in (cx - 3, cx + 2):
+        s.shape(ellipse(px + 1.5, base - 1.5, 2.2, 1.6))
     if zed is not None:
         stamp(s, ZED, 18, zed)
     return s
