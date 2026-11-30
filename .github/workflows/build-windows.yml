@@ -34,6 +34,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      # Every build gets its own, higher version (1.0.<run number>). The
+      # installer treats the same version as already installed, so without
+      # this a reinstall wouldn't update the app or refresh its shortcuts.
+      - run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
       - run: npm run make
 
       # Hands the installer to the publish job. An exact path, no wildcard:

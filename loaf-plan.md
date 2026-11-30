@@ -694,6 +694,9 @@ Tauri's core and webviews (vs Electron's main and renderer), Rust basics where n
 
 ---
 
+- **Windows: the Apps list shows Electron's icon.** Squirrel takes that icon from `iconUrl`, a web address it downloads at install time (not a file). We point it at `assets/icons/icon.ico` on GitHub.
+- **Windows: a reinstall doesn't update anything.** Squirrel sees the same version as already installed. CI gives every build its own version, `1.0.<run number>`, so a reinstall is a real update that also re-creates the shortcuts. A shortcut can still show an old icon from Windows' icon cache until it's re-created.
+
 ## 10. Backlog / ideas
 
 - Multiple monitors: choose which screen the cat lives on (and follow the Dock when it moves to another display)

@@ -32,6 +32,10 @@ const config: ForgeConfig = {
     new MakerSquirrel({
       setupExe: 'Loaf-Setup.exe',
       setupIcon: 'assets/icons/icon.ico',
+      // The icon in Settings → Apps. Squirrel downloads it at install time,
+      // so it must be a web address; without one it shows Electron's.
+      iconUrl:
+        'https://raw.githubusercontent.com/SalimMersally/loaf/main/assets/icons/icon.ico',
     }),
     // macOS: a .zip with the .app inside
     new MakerZIP({}, ['darwin']),
