@@ -593,9 +593,11 @@ Result on the Mac: with walking on, the cat walks out 1–2 widths, looks around
 - [x] Smaller download: drop Chromium's interface languages except English (about 10 MB off the installer)
 - [x] macOS: `npm run make` locally → `.zip` with the `.app` (apps built on my own Mac open without Gatekeeper warnings)
 - [x] `README.md`: what Loaf is, and a few lines for her: install, the one-time "More info → Run anyway", where the tray icon is, double-click for a note
-- [ ] Final full run on my sister's PC, with everything deferred to it (checklist below)
+- [x] Final full run on my sister's PC, with everything deferred to it (checklist below)
 
-Result on the Mac: the app and zip carry the new icon; a Windows package made on the Mac keeps only `en-US.pak`. Start at login is refused while the app runs from `out/` (macOS wants it in `/Applications`). The final run on her PC is still to do.
+Result on the Mac: the app and zip carry the new icon; a Windows package made on the Mac keeps only `en-US.pak`. Start at login is refused while the app runs from `out/` (macOS wants it in `/Applications`).
+
+Result on her PC (2026-11-30): everything works. Two fixes on the way, both in section 9: start at login (doubled quotes in the Run entry) and a new version per build so reinstalls really update.
 
 **Final check on her PC**
 

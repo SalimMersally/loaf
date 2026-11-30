@@ -63,4 +63,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M13 (Ship it) built. Left: the final check on my sister's PC (checklist in the plan's M13). Planned for later: M14, moving to Tauri for a few-MB installer (spike on its own branch first).
+M13 (Ship it) done, checked on my sister's PC. Planned for later: M14, moving to Tauri for a few-MB installer (spike on its own branch first).
