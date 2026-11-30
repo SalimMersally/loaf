@@ -87,7 +87,8 @@ export class NoteBubble {
       Math.max(workArea.x, Math.round(catMiddle - SIZE.width / 2)),
     );
     const y = Math.round(cat.y + cat.height * HEAD_TOP - SIZE.height);
-    this.window.setPosition(x, y);
+    // With the size: Windows can resize windows on its own (sleep, wake).
+    this.window.setBounds({ x, y, ...SIZE });
     return Math.round(((catMiddle - x) / SIZE.width) * 100);
   }
 }

@@ -47,6 +47,8 @@ export class SettingsWindow {
       webPreferences: { preload: preloadPath('settings-preload') },
     });
     this.window = window;
+    // Windows gives every window Electron's File / Edit / View menu bar.
+    window.removeMenu();
 
     window.webContents.on('did-finish-load', () => {
       window.webContents.send(CHANNELS.settings, this.store.current);

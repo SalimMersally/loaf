@@ -701,6 +701,9 @@ Tauri's core and webviews (vs Electron's main and renderer), Rust basics where n
 
 - **Windows: start at login registered, but nothing starts.** Old Electron examples wrap the exe name in quotes (`"\"Loaf.exe\""`). Electron now quotes arguments itself, so the Run entry became `--processStart "\"Loaf.exe\""` and Update.exe looked for a file named with quotes. Pass the bare name.
 
+- **Windows: after sleep, the cat is huge and stretched, and Reset Position puts it off screen.** Windows resized the cat's window while the display slept, and moves only set the position. Every move now sets the size too (`setBounds`), and the cat is re-seated on `powerMonitor` `resume` and `unlock-screen`.
+- **Windows: Settings has a File / Edit / View menu bar.** Electron gives every window its default menu there; `removeMenu()` on the Settings window.
+
 ## 10. Backlog / ideas
 
 - Multiple monitors: choose which screen the cat lives on (and follow the Dock when it moves to another display)

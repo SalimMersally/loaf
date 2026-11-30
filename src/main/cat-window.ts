@@ -34,7 +34,7 @@ export class CatWindow {
 
   constructor(
     platform: Platform,
-    size: Size,
+    private size: Size,
     position: Point,
     private settings: Settings,
   ) {
@@ -90,13 +90,15 @@ export class CatWindow {
 
   /** Makes the cat's window a new size, for a new cat size. */
   resize(size: Size): void {
-    this.window.setSize(size.width, size.height);
+    this.size = size;
+    const [x, y] = this.window.getPosition();
+    this.placeAt(x, y);
   }
 
   /** Moves the cat so its window's top-left corner is at `position`. */
   moveTo(position: Point): void {
     this.stopMotion();
-    this.window.setPosition(position.x, position.y);
+    this.placeAt(position.x, position.y);
   }
 
   /**
@@ -220,7 +222,7 @@ export class CatWindow {
         const elapsed = performance.now() - startedAt;
         const progress = durationMs > 0 ? Math.min(1, elapsed / durationMs) : 1;
         const travelled = ease(progress);
-        this.window.setPosition(
+        this.placeAt(
           Math.round(fromX + (position.x - fromX) * travelled),
           Math.round(fromY + (position.y - fromY) * travelled),
         );
@@ -228,6 +230,15 @@ export class CatWindow {
       }, MOTION_STEP_MS);
       this.motion = { timer, stopped };
     });
+  }
+
+  /**
+   * Every move sets the size too. Windows can resize a window on its own,
+   * for example while the display sleeps and wakes, and the cat must always
+   * be exactly its own size.
+   */
+  private placeAt(x: number, y: number): void {
+    this.window.setBounds({ x, y, ...this.size });
   }
 
   private stopMotion(): void {

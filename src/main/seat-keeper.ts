@@ -1,4 +1,4 @@
-import { screen } from 'electron';
+import { powerMonitor, screen } from 'electron';
 
 import { TIMINGS } from '../shared/timings';
 import type { BarInfo } from './bar/bar';
@@ -83,6 +83,9 @@ export class SeatKeeper {
     screen.on('display-removed', () => this.reseatOnceSettled());
     // Changes the screen doesn't show, like an auto-hidden Dock being moved.
     this.platform.watchBarSettings(() => this.reseatOnceSettled());
+    // Waking from sleep can rearrange the displays and the windows on them.
+    powerMonitor.on('resume', () => this.reseatOnceSettled());
+    powerMonitor.on('unlock-screen', () => this.reseatOnceSettled());
     this.updateCursorPoll();
   }
 
