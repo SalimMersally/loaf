@@ -20,7 +20,9 @@ function loginItem(openAtLogin: boolean): Electron.Settings {
   return {
     openAtLogin,
     path: path.resolve(path.dirname(process.execPath), '..', 'Update.exe'),
-    args: ['--processStart', `"${exe}"`],
+    // No quotes of our own: Electron quotes arguments itself, and extra ones
+    // reach Update.exe as part of the name, which it then can't find.
+    args: ['--processStart', exe],
   };
 }
 
