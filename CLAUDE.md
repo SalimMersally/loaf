@@ -63,4 +63,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M10 (Skins and the new art) done. Next: M11 (Little notes).
+M11 (Little notes) done. Next: M12 (Walking).

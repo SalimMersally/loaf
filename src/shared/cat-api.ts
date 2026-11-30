@@ -11,6 +11,13 @@ export interface CatApi {
   dragTo(x: number): void;
   /** The drag is over: the cat stays where it was dropped. */
   dragEnded(): void;
+  /**
+   * Whether clicks should land on the cat's window: only while the mouse is
+   * over the cat itself. Elsewhere they pass through to the app behind.
+   */
+  setClickable(clickable: boolean): void;
+  /** Shows a little note in a bubble above the cat. Main picks the note. */
+  sayNote(): void;
   /** Calls `listener` with the current settings now (if known) and after every change. */
   onSettingsChange(listener: (settings: Settings) => void): void;
 }

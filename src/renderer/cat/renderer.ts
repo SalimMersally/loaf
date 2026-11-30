@@ -30,7 +30,8 @@ async function start(): Promise<void> {
 
   const canvas = new CatCanvas(canvasElement, sprites);
   const animator = new Animator();
-  const brain = new CatBrain();
+  // Main picks the note, and drops it if notes are off.
+  const brain = new CatBrain(() => window.loaf.sayNote());
   const life = new LifeClock(tell);
   life.apply(settings);
 
@@ -59,6 +60,9 @@ async function start(): Promise<void> {
       life.restartSleepCountdown();
       window.loaf.dragEnded();
     },
+    onDoubleClick: () => tell('noteWanted'),
+    // Clicks only land on the cat itself; elsewhere they reach the app behind.
+    onOverCatChange: (overCat) => window.loaf.setClickable(overCat),
   });
 
   // Main tells us when the cat jumps onto or off an auto-hidden bar.

@@ -6,6 +6,10 @@ export const CHANNELS = {
   dragTo: 'loaf:drag-to',
   /** cat page → main: the drag is over. */
   dragEnded: 'loaf:drag-ended',
+  /** cat page → main: the mouse is over the cat's own pixels (clicks on), or not (clicks pass through). */
+  setClickable: 'loaf:set-clickable',
+  /** cat page → main: the cat wants to say a little note. */
+  sayNote: 'loaf:say-note',
   /** main → both pages: the current settings, sent on load and after every change. */
   settings: 'loaf:settings',
   /** settings page → main: a change the user made. */

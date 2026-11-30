@@ -2,7 +2,7 @@ import { BrowserWindow, type IpcMainEvent, ipcMain } from 'electron';
 
 import { CHANNELS } from '../shared/channels';
 import type { Settings } from '../shared/settings';
-import type { Point, Size } from './bar/geometry';
+import type { Point, Rect, Size } from './bar/geometry';
 import { loadPage, preloadPath } from './pages';
 import type { Platform } from './platform/platform';
 
@@ -47,6 +47,7 @@ export class CatWindow {
     });
 
     platform.keepOnTop(this.window);
+    this.listenForClickable();
     this.window.once('ready-to-show', () => this.show());
     // Every time the page (re)loads, it gets the current settings.
     this.window.webContents.on('did-finish-load', () => this.sendSettings());
@@ -55,6 +56,11 @@ export class CatWindow {
 
   get isShown(): boolean {
     return this.window.isVisible();
+  }
+
+  /** Where the cat's window is on screen. */
+  get bounds(): Rect {
+    return this.window.getBounds();
   }
 
   /** Shows the cat without taking focus from whatever app you're using. */
@@ -132,10 +138,38 @@ export class CatWindow {
     });
   }
 
+  /** Calls `listener` when the page asks for a note (double-click, or now and then). */
+  onSayNote(listener: () => void): void {
+    ipcMain.on(CHANNELS.sayNote, (event) => {
+      if (this.isOwnPage(event)) listener();
+    });
+  }
+
+  /** Calls `listener` every time the cat's window moves. */
+  onMove(listener: () => void): void {
+    this.window.on('move', listener);
+  }
+
   /** Calls `listener` every time the cat is shown or hidden. */
   onShownChange(listener: () => void): void {
     this.window.on('show', listener);
     this.window.on('hide', listener);
+  }
+
+  /**
+   * Clicks pass through the window, except while the mouse is over the cat
+   * itself. `forward` keeps mouse moves coming to the page, which is how it
+   * knows when the mouse is over the cat.
+   */
+  private listenForClickable(): void {
+    const passThrough = (pass: boolean) =>
+      this.window.setIgnoreMouseEvents(pass, { forward: true });
+    passThrough(true);
+    ipcMain.on(CHANNELS.setClickable, (event, clickable: unknown) => {
+      if (this.isOwnPage(event) && typeof clickable === 'boolean') {
+        passThrough(!clickable);
+      }
+    });
   }
 
   private isOwnPage(event: IpcMainEvent): boolean {

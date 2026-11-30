@@ -106,6 +106,7 @@ loaf/
 │   │   ├── main.ts             # entry + composition root: wires everything together
 │   │   ├── cat-window.ts       # CatWindow: the transparent cat window (show, hide, move, jump)
 │   │   ├── settings-window.ts  # the settings window                (M9)
+│   │   ├── note-bubble.ts      # the speech bubble's window above the cat (M11)
 │   │   ├── pages.ts            # loads a page in dev or packaged    (M9)
 │   │   ├── seat-keeper.ts      # keeps the cat seated as things change (M4)
 │   │   ├── settings-store.ts   # owns the settings: validate, save, broadcast (M9)
@@ -127,6 +128,7 @@ loaf/
 │   ├── shared/                 # used by main and the pages
 │   │   ├── sprites.ts          #   sprites.json types               (M10)
 │   │   ├── skins.ts            #   the skins: a colour per slot     (M10)
+│   │   ├── notes.ts            #   the built-in notes               (M11)
 │   │   ├── timings.ts          #   behaviour timings                (M7)
 │   │   ├── settings.ts         #   Settings: type, defaults, ranges, validation (M9)
 │   │   ├── channels.ts         #   IPC channel names                (M9)
@@ -140,15 +142,17 @@ loaf/
 │       │   ├── animator.ts     #   plays a strip: which frame, when the next is due (M5)
 │       │   ├── cat-canvas.ts   #   draws one frame, crisp at any display scale (M5)
 │       │   ├── cat-brain.ts    #   the cat's state machine          (M6)
-│       │   ├── life-clock.ts   #   random blinks, stretches, sleep  (M7)
-│       │   └── pointer.ts      #   click vs drag, hover cursor      (M8)
-│       └── settings/           # the settings page                  (M9)
+│       │   ├── life-clock.ts   #   random moves, notes, sleep       (M7)
+│       │   └── pointer.ts      #   click vs drag, double-click, hover (M8)
+│       ├── settings/           # the settings page                  (M9)
+│       └── bubble/             # the speech bubble's page           (M11)
 ├── tools/art/                  # draws the cat, exports the strips (M10)
 ├── assets/
 │   ├── sprites/                # the strips + sprites.json         (M10)
 │   └── icons/                  # app icons, tray icons (incl. macOS template image)
 ├── index.html                  # the cat's page
 ├── settings.html               # the settings page                  (M9)
+├── bubble.html                 # the speech bubble's page           (M11)
 └── forge.config.mts
 ```
 
@@ -544,15 +548,21 @@ Result on the Mac: every animation plays, all six skins switch live, the new mov
 
 ### M11: Little notes (gift touch)
 
-- [ ] `messages.json` with short notes
-- [ ] Speech bubble above the cat on double-click and/or at random times (e.g. once every few hours)
-- [ ] The window has to grow upward to fit the bubble, and the empty transparent area would block clicks to whatever is behind it. Fix: `win.setIgnoreMouseEvents(true, { forward: true })`, and turn it off only while the mouse is over the cat or bubble.
-- [ ] Settings: notes on/off, frequency
+- [x] A built-in list of short notes: encouragement for studying or working, and cat sounds. Generic, so they can live in the public repo (no personal notes: nobody can type them on her PC)
+- [x] When: a double-click on the cat, and on its own about every 30 minutes (25–35, never the same note twice in a row). Seldom enough not to distract (decided 2026-11-30: 1–2 hours was too rare)
+- [x] A sleeping cat wakes up for a note: it stretches, then says it. A click on a sleeping cat does the same (decided 2026-11-30). With notes off, the timer doesn't wake it
+- [x] Settings: one checkbox, "Says little notes" (on by default)
+- [x] The bubble has its own small window above the cat: transparent, fully click-through, follows the cat. The cat's window doesn't change. The bubble page gets its text in its URL (no preload, no IPC)
+- [x] Click-through for the cat window's empty space: `setIgnoreMouseEvents(true, { forward: true })`, and the page turns clicks back on only while the mouse is over the cat's own pixels
+- [x] Notes are shown with `textContent`, never `innerHTML`
+- [x] Bubble look: white rounded bubble, the cat's dark outline, a tail pointing at the cat, system font; fades in, stays ~3 s plus reading time, fades out; kept on screen near the edges
 
 **Done when**
 
-- Bubble appears, is readable, and fades out
-- The empty transparent area never blocks clicks (worth a quick check on her PC too)
+- A note appears on double-click and now and then, is readable, and fades out
+- Clicks on the empty space around the cat, and on the bubble, reach the app behind (worth a quick check on her PC too)
+
+Result on the Mac: double-click shows a note that fades out, a sleeping cat stretches before it talks, clicks pass through the bubble and around the cat; dev and packaged builds run without errors. Click-through on Windows still to check on her PC.
 
 ---
 

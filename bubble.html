@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Only load things that ship with the app: no remote code. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <title>Loaf note</title>
+    <link rel="stylesheet" href="./src/renderer/bubble/bubble.css" />
+  </head>
+  <body>
+    <div id="bubble" class="bubble"><p id="note"></p></div>
+    <script type="module" src="./src/renderer/bubble/bubble.ts"></script>
+  </body>
+</html>

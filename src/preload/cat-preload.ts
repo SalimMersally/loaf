@@ -19,6 +19,12 @@ const api: CatApi = {
   dragEnded() {
     ipcRenderer.send(CHANNELS.dragEnded);
   },
+  setClickable(clickable) {
+    ipcRenderer.send(CHANNELS.setClickable, clickable);
+  },
+  sayNote() {
+    ipcRenderer.send(CHANNELS.sayNote);
+  },
   onSettingsChange: settingsFeed(),
 };
 

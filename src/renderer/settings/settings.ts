@@ -22,6 +22,7 @@ const MOVE_LABELS: Record<Move, string> = {
 const skin = byId<HTMLSelectElement>('skin');
 const size = byId<HTMLInputElement>('size');
 const sizeValue = byId<HTMLOutputElement>('size-value');
+const notes = byId<HTMLInputElement>('notes');
 const positionButtons =
   document.querySelectorAll<HTMLButtonElement>('[data-position]');
 
@@ -62,12 +63,15 @@ const moveBoxes = Object.fromEntries(
   }),
 ) as Record<Move, HTMLInputElement>;
 
+notes.addEventListener('change', () => update({ notes: notes.checked }));
+
 function show(settings: Settings): void {
   current = settings;
   skin.value = settings.skin;
   size.value = String(settings.size);
   sizeValue.textContent = String(settings.size);
   for (const move of MOVES) moveBoxes[move].checked = settings.moves[move];
+  notes.checked = settings.notes;
 }
 
 window.loafSettings.onSettingsChange(show);

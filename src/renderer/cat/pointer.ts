@@ -6,6 +6,10 @@ export interface PointerHandlers {
   /** While dragging: where the window's left edge should go, in screen coordinates. */
   onDrag(windowX: number): void;
   onDragEnd(): void;
+  /** A double-click on the cat. */
+  onDoubleClick(): void;
+  /** The mouse went onto or off the cat's own pixels. */
+  onOverCatChange(overCat: boolean): void;
 }
 
 /**
@@ -23,6 +27,14 @@ export function handlePointer(
 ): void {
   let press: { screenX: number; screenY: number; grabX: number } | undefined;
   let dragging = false;
+  let overCat = false;
+
+  const setOverCat = (over: boolean) => {
+    if (over === overCat) return;
+    overCat = over;
+    element.classList.toggle('over-cat', over);
+    handlers.onOverCatChange(over);
+  };
 
   const release = (completed: boolean) => {
     if (!press) return;
@@ -47,10 +59,7 @@ export function handlePointer(
 
   element.addEventListener('pointermove', (event) => {
     if (!press) {
-      element.classList.toggle(
-        'over-cat',
-        isCatAt(event.offsetX, event.offsetY),
-      );
+      setOverCat(isCatAt(event.offsetX, event.offsetY));
       return;
     }
     const moved = Math.hypot(
@@ -65,6 +74,9 @@ export function handlePointer(
   // The OS took the pointer away (an alert, a gesture): end without a click.
   element.addEventListener('pointercancel', () => release(false));
   element.addEventListener('pointerleave', () => {
-    if (!press) element.classList.remove('over-cat');
+    if (!press) setOverCat(false);
+  });
+  element.addEventListener('dblclick', (event) => {
+    if (isCatAt(event.offsetX, event.offsetY)) handlers.onDoubleClick();
   });
 }

@@ -38,7 +38,7 @@ export class SettingsWindow {
     const window = new BrowserWindow({
       title: 'Loaf Settings',
       width: 300,
-      height: 360,
+      height: 424,
       useContentSize: true,
       resizable: false,
       fullscreenable: false,

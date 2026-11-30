@@ -13,6 +13,8 @@ export interface Settings {
   skin: SkinId;
   /** Which spontaneous moves the cat makes. */
   moves: Record<Move, boolean>;
+  /** Whether the cat says little notes now and then. */
+  notes: boolean;
 }
 
 /** The moves the cat makes on its own, which the settings can turn off. */
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
     yawn: true,
     sleep: true,
   },
+  notes: true,
 };
 
 /** The allowed values for each number, which the settings page's slider uses too. */
@@ -64,6 +67,7 @@ export function parseSettings(
     moves: Object.fromEntries(
       MOVES.map((move) => [move, booleanOr(moves[move], fallback.moves[move])]),
     ) as Record<Move, boolean>,
+    notes: booleanOr(value.notes, fallback.notes),
   };
 }
 

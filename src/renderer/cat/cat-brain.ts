@@ -21,7 +21,9 @@ export type CatEvent =
   | 'groomDue'
   | 'yawnDue'
   | 'sleepy'
-  | 'hopped';
+  | 'hopped'
+  /** A double-click, or the life clock: time for a little note. */
+  | 'noteWanted';
 
 /**
  * The cat's behaviour as a table: each state, the animation it plays, and
@@ -85,9 +87,10 @@ const BEHAVIOUR: Record<
     plays: 'happy',
     on: { animationEnded: 'idle', hopped: 'hopping' },
   },
+  // A click or a note wakes the cat. It says the note once it has stretched.
   sleeping: {
     plays: 'sleep',
-    on: { clicked: 'wakingUp', hopped: 'hopping' },
+    on: { clicked: 'wakingUp', noteWanted: 'wakingUp', hopped: 'hopping' },
   },
   // The only time the cat stretches: when it wakes up.
   wakingUp: {
@@ -100,9 +103,14 @@ const BEHAVIOUR: Record<
   },
 };
 
-/** The cat's state machine. It only decides; the renderer plays the animations. */
+/**
+ * The cat's state machine. It only decides: the renderer plays the
+ * animations, and `sayNote` shows the bubble.
+ */
 export class CatBrain {
   private state: CatState = 'idle';
+
+  constructor(private readonly sayNote: () => void) {}
 
   /** The animation for the current state. */
   get animation(): AnimationName {
@@ -111,9 +119,26 @@ export class CatBrain {
 
   /** Feeds in an event. Returns the animation to switch to, or undefined if nothing changes. */
   handle(event: CatEvent): AnimationName | undefined {
+    if (this.saysNoteOn(event)) this.sayNote();
     const next = BEHAVIOUR[this.state].on[event];
     if (!next) return undefined;
     this.state = next;
     return this.animation;
+  }
+
+  /**
+   * Saying a note isn't a state of its own, so it sits beside the table.
+   * An awake cat says one straight away; a sleeping one wakes up first and
+   * says it when its stretch ends.
+   */
+  private saysNoteOn(event: CatEvent): boolean {
+    switch (this.state) {
+      case 'sleeping':
+        return false;
+      case 'wakingUp':
+        return event === 'animationEnded';
+      default:
+        return event === 'noteWanted';
+    }
   }
 }

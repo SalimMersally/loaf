@@ -11,6 +11,7 @@ import { sprites } from '../shared/sprites';
 import type { CatFootprint } from './bar/seating';
 import { CatWindow } from './cat-window';
 import { ConfigFile } from './config';
+import { NoteBubble } from './note-bubble';
 import { currentPlatform } from './platform';
 import type { Platform } from './platform/platform';
 import { type SeatingSettings, SeatKeeper } from './seat-keeper';
@@ -63,6 +64,11 @@ async function start(): Promise<void> {
   seats.keepSeated(cat);
   cat.onDragTo((x) => seats.dragTo(x));
   cat.onDragEnd(() => seats.endDrag());
+
+  const bubble = new NoteBubble(platform, cat);
+  cat.onSayNote(() => {
+    if (settings.current.notes) bubble.say();
+  });
 
   // Every change reaches everyone who applies part of it: main resizes and
   // re-seats the cat, the cat's page takes the moves.

@@ -7,15 +7,15 @@ import { type Between, TIMINGS } from '../../shared/timings';
 import type { CatEvent } from './cat-brain';
 
 /**
- * The cat's spontaneous life: blinks, looks around, grooms and yawns at
- * random times, and
- * getting sleepy when nobody clicks it for a while. This is the only place
- * with randomness. It just suggests events; the brain decides whether they
- * fit what the cat is doing right now. Moves turned off in the settings are
- * never suggested.
+ * The cat's spontaneous life: blinks, looks around, grooms, yawns and wants
+ * to say a little note at random times, and gets sleepy when nobody clicks
+ * it for a while. This is the only place with randomness. It just suggests
+ * events; the brain decides whether they fit what the cat is doing right
+ * now. Moves and notes turned off in the settings are never suggested.
  */
 export class LifeClock {
   private moves = DEFAULT_SETTINGS.moves;
+  private notes = DEFAULT_SETTINGS.notes;
   private sleepTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -24,17 +24,19 @@ export class LifeClock {
   ) {}
 
   start(): void {
-    this.repeat('blink', 'blinkDue', TIMINGS.blinkEvery);
-    this.repeat('look', 'lookDue', TIMINGS.lookEvery);
-    this.repeat('groom', 'groomDue', TIMINGS.groomEvery);
-    this.repeat('yawn', 'yawnDue', TIMINGS.yawnEvery);
+    this.every(TIMINGS.blinkEvery, () => this.suggest('blink', 'blinkDue'));
+    this.every(TIMINGS.lookEvery, () => this.suggest('look', 'lookDue'));
+    this.every(TIMINGS.groomEvery, () => this.suggest('groom', 'groomDue'));
+    this.every(TIMINGS.yawnEvery, () => this.suggest('yawn', 'yawnDue'));
+    this.every(TIMINGS.noteEvery, () => this.wantNote());
     this.restartSleepCountdown();
   }
 
-  /** Follows the settings: which moves are on. */
+  /** Follows the settings: which moves are on, and whether notes are. */
   apply(settings: Settings): void {
     const sleepChanged = settings.moves.sleep !== this.moves.sleep;
     this.moves = settings.moves;
+    this.notes = settings.notes;
     if (sleepChanged) this.restartSleepCountdown();
   }
 
@@ -49,15 +51,28 @@ export class LifeClock {
     }, TIMINGS.sleepAfterMs);
   }
 
+  private suggest(move: Move, event: CatEvent): void {
+    if (this.moves[move]) this.tell(event);
+  }
+
   /**
-   * Suggests `event` again and again, each time after a new random wait,
-   * while `move` is turned on in the settings.
+   * A sleeping cat wakes up for a note, so with notes off it isn't asked.
+   * Like a click, a note gives it a full wait before it dozes off again.
    */
-  private repeat(move: Move, event: CatEvent, wait: Between): void {
-    const ms = wait.min + this.random() * (wait.max - wait.min);
-    setTimeout(() => {
-      if (this.moves[move]) this.tell(event);
-      this.repeat(move, event, wait);
-    }, ms);
+  private wantNote(): void {
+    if (!this.notes) return;
+    this.tell('noteWanted');
+    this.restartSleepCountdown();
+  }
+
+  /** Calls `suggest` again and again, each time after a new random wait. */
+  private every(wait: Between, suggest: () => void): void {
+    setTimeout(
+      () => {
+        suggest();
+        this.every(wait, suggest);
+      },
+      wait.min + this.random() * (wait.max - wait.min),
+    );
   }
 }
