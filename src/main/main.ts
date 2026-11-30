@@ -64,6 +64,10 @@ async function start(): Promise<void> {
   seats.keepSeated(cat);
   cat.onDragTo((x) => seats.dragTo(x));
   cat.onDragEnd(() => seats.endDrag());
+  cat.handleWalks({
+    walkAway: (distance) => seats.walkAway(distance),
+    walkHome: () => seats.walkHome(),
+  });
 
   const bubble = new NoteBubble(platform, cat);
   cat.onSayNote(() => {

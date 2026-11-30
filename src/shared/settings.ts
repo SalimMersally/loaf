@@ -18,7 +18,14 @@ export interface Settings {
 }
 
 /** The moves the cat makes on its own, which the settings can turn off. */
-export const MOVES = ['blink', 'look', 'groom', 'yawn', 'sleep'] as const;
+export const MOVES = [
+  'blink',
+  'look',
+  'groom',
+  'yawn',
+  'sleep',
+  'walk',
+] as const;
 export type Move = (typeof MOVES)[number];
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +38,8 @@ export const DEFAULT_SETTINGS: Settings = {
     groom: true,
     yawn: true,
     sleep: true,
+    // Off unless asked for: a cat on the move is easy to notice.
+    walk: false,
   },
   notes: true,
 };

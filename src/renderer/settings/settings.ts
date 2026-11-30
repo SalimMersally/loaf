@@ -17,6 +17,7 @@ const MOVE_LABELS: Record<Move, string> = {
   groom: 'Grooms',
   yawn: 'Yawns',
   sleep: 'Falls asleep',
+  walk: 'Walks around',
 };
 
 const skin = byId<HTMLSelectElement>('skin');

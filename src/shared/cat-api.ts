@@ -18,6 +18,14 @@ export interface CatApi {
   setClickable(clickable: boolean): void;
   /** Shows a little note in a bubble above the cat. Main picks the note. */
   sayNote(): void;
+  /**
+   * Walks the cat `distance` cat widths from its spot (negative is left), as
+   * far as its seat goes. Resolves once it stops: there, or because a drag
+   * or a hop moved it.
+   */
+  walkAway(distance: number): Promise<void>;
+  /** Walks the cat back to its own spot. Resolves once it stops. */
+  walkHome(): Promise<void>;
   /** Calls `listener` with the current settings now (if known) and after every change. */
   onSettingsChange(listener: (settings: Settings) => void): void;
 }

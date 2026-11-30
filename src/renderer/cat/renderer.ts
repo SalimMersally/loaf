@@ -11,6 +11,7 @@ import { CatCanvas } from './cat-canvas';
 import { LifeClock } from './life-clock';
 import { handlePointer } from './pointer';
 import { loadStrips, paint } from './sprite-images';
+import { type Heading, planWalk, turnAround } from './walk';
 
 /** The first settings from main, so the cat appears in its skin straight away. */
 function firstSettings(): Promise<Settings> {
@@ -26,19 +27,38 @@ async function start(): Promise<void> {
     firstSettings(),
   ]);
   let skin = settings.skin;
+  let position = settings.position;
+  let heading: Heading = 'left';
   let painted = paint(strips, sprites, SKINS[skin]);
 
   const canvas = new CatCanvas(canvasElement, sprites);
   const animator = new Animator();
-  // Main picks the note, and drops it if notes are off.
-  const brain = new CatBrain(() => window.loaf.sayNote());
+  const brain = new CatBrain({
+    // Main picks the note, and drops it if notes are off.
+    sayNote: () => window.loaf.sayNote(),
+    walkAway() {
+      const walk = planWalk(position);
+      heading = walk.heading;
+      void window.loaf.walkAway(walk.distance).then(() => tell('arrived'));
+    },
+    walkHome() {
+      heading = turnAround(heading);
+      void window.loaf.walkHome().then(() => tell('arrived'));
+    },
+  });
   const life = new LifeClock(tell);
   life.apply(settings);
 
   function play(name: AnimationName): void {
     animator.play(
       sprites.animations[name],
-      (frame) => canvas.draw(painted[name], frame),
+      // The walk strip faces left.
+      (frame) =>
+        canvas.draw(
+          painted[name],
+          frame,
+          name === 'walk' && heading === 'right',
+        ),
       () => tell('animationEnded'),
     );
   }
@@ -68,9 +88,11 @@ async function start(): Promise<void> {
   // Main tells us when the cat jumps onto or off an auto-hidden bar.
   window.loaf.onHop(() => tell('hopped'));
 
-  // This page's part of the settings: which moves are on, and the skin.
+  // This page's part of the settings: moves, notes, skin, and the position
+  // walks start from.
   window.loaf.onSettingsChange((changed) => {
     life.apply(changed);
+    position = changed.position;
     if (changed.skin !== skin) {
       skin = changed.skin;
       painted = paint(strips, sprites, SKINS[skin]);

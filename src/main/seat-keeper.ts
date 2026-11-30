@@ -42,8 +42,8 @@ export interface SeatingSettings {
 /**
  * Keeps the cat seated: probes the bar whenever the screen changes, follows
  * an auto-hiding bar as it slides in and out, and moves the cat along its
- * seat when it's dragged. A drop is reported through `onPositionChange`, to
- * be saved.
+ * seat when it's dragged or takes a walk. A drop is reported through
+ * `onPositionChange`, to be saved. A walk always comes back, so it isn't.
  */
 export class SeatKeeper {
   private bar: BarInfo | undefined;
@@ -102,6 +102,23 @@ export class SeatKeeper {
     this.onPositionChange(this.position);
   }
 
+  /**
+   * Walks the cat `distance` cat widths from its spot (negative is left), as
+   * far as its seat goes. Resolves when it stops.
+   */
+  walkAway(distance: number): Promise<void> {
+    return this.walk((bar) => {
+      const home = this.spotFor(bar);
+      const x = home.x + distance * this.footprint.width;
+      return spotNear(this.restingSeat(bar), x);
+    });
+  }
+
+  /** Walks the cat back to its spot. Resolves when it's there. */
+  walkHome(): Promise<void> {
+    return this.walk((bar) => this.spotFor(bar));
+  }
+
   /** The user changed the settings: re-seats the cat with the new ones. */
   apply(settings: SeatingSettings): void {
     this.footprint = settings.footprint;
@@ -148,6 +165,18 @@ export class SeatKeeper {
       ? this.seatOnBarUnder(bar, resting.x)
       : undefined;
     return onBar ? spotNear(onBar, resting.x) : resting;
+  }
+
+  /**
+   * Walks the cat to `spotOn(bar)` at its walking pace. Not during a drag or
+   * while an auto-hidden bar is showing: those move the cat themselves.
+   */
+  private walk(spotOn: (bar: BarInfo) => Point): Promise<void> {
+    if (!this.bar || !this.cat || this.dragging || this.barShowing) {
+      return Promise.resolve();
+    }
+    const pace = TIMINGS.walkSpeed * this.footprint.width;
+    return this.cat.walkTo(spotOn(this.bar), pace);
   }
 
   /** Moves the cat to its spot: used when the screen or the bar's settings change. */

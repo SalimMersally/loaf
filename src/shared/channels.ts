@@ -10,6 +10,10 @@ export const CHANNELS = {
   setClickable: 'loaf:set-clickable',
   /** cat page → main: the cat wants to say a little note. */
   sayNote: 'loaf:say-note',
+  /** cat page → main, answered when the cat stops: walk a little way from home. */
+  walkAway: 'loaf:walk-away',
+  /** cat page → main, answered when the cat stops: walk back home. */
+  walkHome: 'loaf:walk-home',
   /** main → both pages: the current settings, sent on load and after every change. */
   settings: 'loaf:settings',
   /** settings page → main: a change the user made. */

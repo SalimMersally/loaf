@@ -25,6 +25,10 @@ const api: CatApi = {
   sayNote() {
     ipcRenderer.send(CHANNELS.sayNote);
   },
+  // invoke, unlike send, returns a promise: main's answer, here sent once
+  // the cat has stopped walking.
+  walkAway: (distance) => ipcRenderer.invoke(CHANNELS.walkAway, distance),
+  walkHome: () => ipcRenderer.invoke(CHANNELS.walkHome),
   onSettingsChange: settingsFeed(),
 };
 

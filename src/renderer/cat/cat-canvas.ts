@@ -7,7 +7,9 @@ import type { Sprites } from '../../shared/sprites';
  */
 export class CatCanvas {
   private readonly context: CanvasRenderingContext2D;
-  private shown: { strip: CanvasImageSource; frame: number } | undefined;
+  private shown:
+    | { strip: CanvasImageSource; frame: number; mirrored: boolean }
+    | undefined;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -19,14 +21,22 @@ export class CatCanvas {
     this.context = context;
   }
 
-  /** Draws frame number `frame` of a strip, filling the canvas. */
-  draw(strip: CanvasImageSource, frame: number): void {
-    this.shown = { strip, frame };
+  /**
+   * Draws frame number `frame` of a strip, filling the canvas. `mirrored`
+   * flips it left to right. The hit-test reads the canvas, so it follows.
+   */
+  draw(strip: CanvasImageSource, frame: number, mirrored = false): void {
+    this.shown = { strip, frame, mirrored };
     this.fitToScreenPixels();
     const { frameWidth, frameHeight } = this.sprites;
     const { width, height } = this.canvas;
 
     this.context.clearRect(0, 0, width, height);
+    this.context.save();
+    if (mirrored) {
+      this.context.translate(width, 0);
+      this.context.scale(-1, 1);
+    }
     // Copy the frame's slice of the strip (x, y, width, height) onto the
     // whole canvas (x, y, width, height).
     this.context.drawImage(
@@ -40,11 +50,15 @@ export class CatCanvas {
       width,
       height,
     );
+    this.context.restore();
   }
 
   /** Draws the last frame again, for example once the window was resized. */
   redraw(): void {
-    if (this.shown) this.draw(this.shown.strip, this.shown.frame);
+    if (this.shown) {
+      const { strip, frame, mirrored } = this.shown;
+      this.draw(strip, frame, mirrored);
+    }
   }
 
   /**

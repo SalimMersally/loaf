@@ -7,9 +7,9 @@ import { type Between, TIMINGS } from '../../shared/timings';
 import type { CatEvent } from './cat-brain';
 
 /**
- * The cat's spontaneous life: blinks, looks around, grooms, yawns and wants
- * to say a little note at random times, and gets sleepy when nobody clicks
- * it for a while. This is the only place with randomness. It just suggests
+ * The cat's spontaneous life: blinks, looks around, grooms, yawns, walks and
+ * wants to say a little note at random times, and gets sleepy when nobody
+ * clicks it for a while. It just suggests
  * events; the brain decides whether they fit what the cat is doing right
  * now. Moves and notes turned off in the settings are never suggested.
  */
@@ -28,6 +28,7 @@ export class LifeClock {
     this.every(TIMINGS.lookEvery, () => this.suggest('look', 'lookDue'));
     this.every(TIMINGS.groomEvery, () => this.suggest('groom', 'groomDue'));
     this.every(TIMINGS.yawnEvery, () => this.suggest('yawn', 'yawnDue'));
+    this.every(TIMINGS.walkEvery, () => this.suggest('walk', 'walkDue'));
     this.every(TIMINGS.noteEvery, () => this.wantNote());
     this.restartSleepCountdown();
   }

@@ -143,6 +143,7 @@ loaf/
 │       │   ├── cat-canvas.ts   #   draws one frame, crisp at any display scale (M5)
 │       │   ├── cat-brain.ts    #   the cat's state machine          (M6)
 │       │   ├── life-clock.ts   #   random moves, notes, sleep       (M7)
+│       │   ├── walk.ts         #   plans a walk: which way, how far (M12)
 │       │   └── pointer.ts      #   click vs drag, double-click, hover (M8)
 │       ├── settings/           # the settings page                  (M9)
 │       └── bubble/             # the speech bubble's page           (M11)
@@ -254,14 +255,14 @@ Only while a bottom bar auto-hides, poll `screen.getCursorScreenPoint()` (~every
 
 ## 6. Testing strategy
 
-| When                     | Where                       | How                                                                                                                       |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Every day                | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                                                          |
-| Every push to `main`     | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only) and publishes it to the _Latest build_ release: no sign-in needed to download |
-| After **M3**             | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                                             |
-| After **M4**             | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                                                      |
-| After **M11** (optional) | Sister's Windows PC         | Click-through around the speech bubble                                                                                    |
-| **M13**                  | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                                                        |
+| When                        | Where                       | How                                                                                                                       |
+| --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Every day                   | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                                                          |
+| Every push to `main`        | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only) and publishes it to the _Latest build_ release: no sign-in needed to download |
+| After **M3**                | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                                             |
+| After **M4**                | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                                                      |
+| At the end (moved from M11) | Sister's Windows PC         | Click-through around the speech bubble                                                                                    |
+| **M13**                     | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                                                        |
 
 The early check after M3 matters: taskbar positioning and z-order are the riskiest Windows-only parts, and finding a problem at the very end would mean rework across milestones.
 
@@ -568,15 +569,19 @@ Result on the Mac: double-click shows a note that fades out, a sleeping cat stre
 
 ### M12: Walking
 
-- [ ] `walk` strip; now and then the cat walks to a random x within its seat, then sits
-- [ ] Flip the sprite for direction (`ctx.scale(-1, 1)`)
-- [ ] Smooth window movement, new position saved
-- [ ] Respects the "walking" toggle in settings
+- [x] A sixth move in Settings, "Walks around", **off by default** (decided 2026-11-30: walking can be distracting)
+- [x] Now and then (every 3–8 min, only while sitting idle) the cat walks 1–2 cat widths along its seat, looks around, and walks back to its own spot. Its position never changes, so nothing is saved
+- [x] It walks toward the side with more room: from position `p`, left with chance `p`
+- [x] The page decides, main moves: the page asks `walkAway(distance)` / `walkHome()` with `ipcRenderer.invoke`, and main's promise resolves when the cat stops. Main slides the window at a slow, steady pace (half a cat width a second), kept within the seat
+- [x] The walk strip faces left; the canvas mirrors it (`ctx.scale(-1, 1)`) while walking right. The hit-test reads the canvas, so it's mirrored for free
+- [x] Interruptions: clicks are ignored while it walks; a drag, a hop or a re-seat stops the walk and the cat ends up at its (new) spot; it falls asleep only after it's home; a note can still be said on the way
 
 **Done when**
 
-- Walks, turns and stops naturally
+- Walks out, turns and comes back naturally, and only when the move is turned on
 - Never walks past the seat's ends, and doesn't fight with dragging
+
+Result on the Mac: with walking on, the cat walks out 1–2 widths, looks around and comes back to the exact same x; drags and hops cut a walk short cleanly; dev and packaged builds run without errors.
 
 ---
 

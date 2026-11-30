@@ -63,4 +63,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M11 (Little notes) done. Next: M12 (Walking).
+M12 (Walking) done. Next: M13 (Ship it).

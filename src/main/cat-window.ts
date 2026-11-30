@@ -1,4 +1,9 @@
-import { BrowserWindow, type IpcMainEvent, ipcMain } from 'electron';
+import {
+  BrowserWindow,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+  ipcMain,
+} from 'electron';
 
 import { CHANNELS } from '../shared/channels';
 import type { Settings } from '../shared/settings';
@@ -6,13 +11,15 @@ import type { Point, Rect, Size } from './bar/geometry';
 import { loadPage, preloadPath } from './pages';
 import type { Platform } from './platform/platform';
 
-/** Window moves during a jump happen at about 60 steps a second. */
+/** Window moves during a jump or a walk happen at about 60 steps a second. */
 const MOTION_STEP_MS = 1000 / 60;
 
 /** Going up: starts fast, slows down at the top. */
 const easeOut = (progress: number) => 1 - (1 - progress) ** 2;
 /** Coming down: starts slow, falls faster and faster. */
 const easeIn = (progress: number) => progress ** 2;
+/** Walking: the same pace all the way. */
+const steady = (progress: number) => progress;
 
 /**
  * The cat's window: frameless, see-through and exactly the cat's size, so
@@ -20,7 +27,10 @@ const easeIn = (progress: number) => progress ** 2;
  */
 export class CatWindow {
   private readonly window: BrowserWindow;
-  private motion: ReturnType<typeof setInterval> | undefined;
+  /** The glide in progress, and how to tell its caller it stopped. */
+  private motion:
+    | { timer: ReturnType<typeof setInterval>; stopped: () => void }
+    | undefined;
 
   constructor(
     platform: Platform,
@@ -94,24 +104,23 @@ export class CatWindow {
    * window there along a curve over `durationMs`.
    */
   jumpTo(position: Point, durationMs: number): void {
-    this.stopMotion();
     this.window.webContents.send(CHANNELS.hop);
+    const [, fromY] = this.window.getPosition();
+    void this.glideTo(
+      position,
+      durationMs,
+      position.y < fromY ? easeOut : easeIn,
+    );
+  }
 
-    const [fromX, fromY] = this.window.getPosition();
-    const ease = position.y < fromY ? easeOut : easeIn;
-    const startedAt = performance.now();
-    this.motion = setInterval(() => {
-      const progress = Math.min(
-        1,
-        (performance.now() - startedAt) / durationMs,
-      );
-      const travelled = ease(progress);
-      this.window.setPosition(
-        Math.round(fromX + (position.x - fromX) * travelled),
-        Math.round(fromY + (position.y - fromY) * travelled),
-      );
-      if (progress === 1) this.stopMotion();
-    }, MOTION_STEP_MS);
+  /**
+   * Walks to `position` at a steady `pxPerSecond`. Resolves when the cat
+   * stops: there, or because something else moved it first.
+   */
+  walkTo(position: Point, pxPerSecond: number): Promise<void> {
+    const [fromX] = this.window.getPosition();
+    const durationMs = (Math.abs(position.x - fromX) / pxPerSecond) * 1000;
+    return this.glideTo(position, durationMs, steady);
   }
 
   /**
@@ -135,6 +144,24 @@ export class CatWindow {
   onDragEnd(listener: () => void): void {
     ipcMain.on(CHANNELS.dragEnded, (event) => {
       if (this.isOwnPage(event)) listener();
+    });
+  }
+
+  /**
+   * Answers the page's walks: `walkAway` gets a distance in cat widths
+   * (negative is left), and the page waits on the promises until the cat
+   * stops. Only this window's own page counts, and only with a real number.
+   */
+  handleWalks(walks: {
+    walkAway: (distance: number) => Promise<void>;
+    walkHome: () => Promise<void>;
+  }): void {
+    ipcMain.handle(CHANNELS.walkAway, (event, distance: unknown) => {
+      const valid = typeof distance === 'number' && Number.isFinite(distance);
+      if (this.isOwnPage(event) && valid) return walks.walkAway(distance);
+    });
+    ipcMain.handle(CHANNELS.walkHome, (event) => {
+      if (this.isOwnPage(event)) return walks.walkHome();
     });
   }
 
@@ -172,12 +199,41 @@ export class CatWindow {
     });
   }
 
-  private isOwnPage(event: IpcMainEvent): boolean {
+  private isOwnPage(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
     return event.sender === this.window.webContents;
   }
 
+  /**
+   * Moves the window to `position` over `durationMs`, `ease` shaping the
+   * way. Starting a glide, or any other move, stops the one before.
+   */
+  private glideTo(
+    position: Point,
+    durationMs: number,
+    ease: (progress: number) => number,
+  ): Promise<void> {
+    this.stopMotion();
+    const [fromX, fromY] = this.window.getPosition();
+    const startedAt = performance.now();
+    return new Promise((stopped) => {
+      const timer = setInterval(() => {
+        const elapsed = performance.now() - startedAt;
+        const progress = durationMs > 0 ? Math.min(1, elapsed / durationMs) : 1;
+        const travelled = ease(progress);
+        this.window.setPosition(
+          Math.round(fromX + (position.x - fromX) * travelled),
+          Math.round(fromY + (position.y - fromY) * travelled),
+        );
+        if (progress === 1) this.stopMotion();
+      }, MOTION_STEP_MS);
+      this.motion = { timer, stopped };
+    });
+  }
+
   private stopMotion(): void {
-    clearInterval(this.motion);
+    if (!this.motion) return;
+    clearInterval(this.motion.timer);
+    this.motion.stopped();
     this.motion = undefined;
   }
 
