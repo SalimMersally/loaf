@@ -63,4 +63,4 @@ Run `typecheck` and `lint` before every commit. When a change touches how the pa
 
 ## Status
 
-M12 (Walking) done. Next: M13 (Ship it).
+M13 (Ship it) built. Left: the final check on my sister's PC (checklist in the plan's M13).

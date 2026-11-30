@@ -1,3 +1,6 @@
+import { app } from 'electron';
+import path from 'node:path';
+
 import trayIcon1x from '../../../assets/icons/tray.png';
 import trayIcon2x from '../../../assets/icons/tray@2x.png';
 import { shownBar } from '../bar/bar';
@@ -6,6 +9,20 @@ import type { Platform } from './platform';
 
 /** Windows 11's taskbar height. It only sits at the bottom there. */
 const HIDDEN_TASKBAR = { edge: 'bottom', thickness: 48 } as const;
+
+/**
+ * The installer keeps each version in its own folder (app-1.0.0\Loaf.exe)
+ * next to Update.exe, which starts whichever version is current. Login
+ * starts Update.exe, so it still works after a reinstall.
+ */
+function loginItem(openAtLogin: boolean): Electron.Settings {
+  const exe = path.basename(process.execPath);
+  return {
+    openAtLogin,
+    path: path.resolve(path.dirname(process.execPath), '..', 'Update.exe'),
+    args: ['--processStart', `"${exe}"`],
+  };
+}
 
 export const windowsPlatform: Platform = {
   async probeBar(display) {
@@ -45,6 +62,16 @@ export const windowsPlatform: Platform = {
   openTrayMenuOnClick(tray) {
     // Windows only opens the menu on a right-click by default.
     tray.on('click', () => tray.popUpContextMenu());
+  },
+
+  startAtLogin(on) {
+    app.setLoginItemSettings(loginItem(on));
+  },
+
+  cleanUpOnUninstall() {
+    if (process.argv.includes('--squirrel-uninstall')) {
+      app.setLoginItemSettings(loginItem(false));
+    }
   },
 
   showInFront(window) {

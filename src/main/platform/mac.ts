@@ -71,6 +71,13 @@ export const macPlatform: Platform = {
   // macOS already opens the menu on a left click.
   openTrayMenuOnClick() {},
 
+  startAtLogin(on) {
+    app.setLoginItemSettings({ openAtLogin: on });
+  },
+
+  // Deleting the .app is the uninstall, and macOS drops its login item.
+  cleanUpOnUninstall() {},
+
   showInFront(window) {
     window.show();
     // Loaf is an accessory app (no Dock icon), which macOS doesn't bring to

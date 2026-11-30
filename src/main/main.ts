@@ -41,6 +41,14 @@ function seatingFor(settings: Settings, platform: Platform): SeatingSettings {
   };
 }
 
+/**
+ * Only the installed app registers itself: from `npm start` it would make
+ * the bare Electron binary start at every login.
+ */
+function followStartAtLogin(platform: Platform, settings: Settings): void {
+  if (app.isPackaged) platform.startAtLogin(settings.startAtLogin);
+}
+
 async function start(): Promise<void> {
   const platform = currentPlatform();
   const configFile = new ConfigFile(
@@ -76,7 +84,9 @@ async function start(): Promise<void> {
 
   // Every change reaches everyone who applies part of it: main resizes and
   // re-seats the cat, the cat's page takes the moves.
+  followStartAtLogin(platform, settings.current);
   settings.onChange((changed) => {
+    followStartAtLogin(platform, changed);
     cat.resize(footprintFor(changed.size, platform));
     seats.apply(seatingFor(changed, platform));
     cat.showSettings(changed);
@@ -96,6 +106,7 @@ async function start(): Promise<void> {
 
 if (started) {
   // The Windows installer briefly runs the app to create and remove shortcuts.
+  currentPlatform().cleanUpOnUninstall();
   app.quit();
 } else if (!app.requestSingleInstanceLock()) {
   // Another Loaf is already running. It gets a 'second-instance' event, and

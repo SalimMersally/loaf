@@ -147,7 +147,7 @@ loaf/
 │       │   └── pointer.ts      #   click vs drag, double-click, hover (M8)
 │       ├── settings/           # the settings page                  (M9)
 │       └── bubble/             # the speech bubble's page           (M11)
-├── tools/art/                  # draws the cat, exports the strips (M10)
+├── tools/art/                  # draws the cat: strips (M10), app and tray icons (M13)
 ├── assets/
 │   ├── sprites/                # the strips + sprites.json         (M10)
 │   └── icons/                  # app icons, tray icons (incl. macOS template image)
@@ -255,14 +255,14 @@ Only while a bottom bar auto-hides, poll `screen.getCursorScreenPoint()` (~every
 
 ## 6. Testing strategy
 
-| When                        | Where                       | How                                                                                                                       |
-| --------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Every day                   | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                                                          |
-| Every push to `main`        | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only) and publishes it to the _Latest build_ release: no sign-in needed to download |
-| After **M3**                | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                                             |
-| After **M4**                | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                                                      |
-| At the end (moved from M11) | Sister's Windows PC         | Click-through around the speech bubble                                                                                    |
-| **M13**                     | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                                                        |
+| When                    | Where                       | How                                                                                                                       |
+| ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Every day               | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                                                          |
+| Every push to `main`    | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only) and publishes it to the _Latest build_ release: no sign-in needed to download |
+| After **M3**            | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                                             |
+| After **M4**            | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                                                      |
+| In M13 (moved from M11) | Sister's Windows PC         | Click-through around the speech bubble                                                                                    |
+| **M13**                 | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                                                        |
 
 The early check after M3 matters: taskbar positioning and z-order are the riskiest Windows-only parts, and finding a problem at the very end would mean rework across milestones.
 
@@ -587,11 +587,25 @@ Result on the Mac: with walking on, the cat walks out 1–2 widths, looks around
 
 ### M13: Ship it
 
-- [ ] App icons: `.ico` (Windows), `.icns` (macOS), plus tray / menu bar icons
-- [ ] Start at login: `app.setLoginItemSettings({ openAtLogin: true })` + toggle in settings
-- [ ] Windows: tag a release → CI builds `Loaf-Setup.exe` into a versioned release (e.g. `v1.0.0`). Decide what happens to the rolling _Latest build_ release from M3: both can't be GitHub's "latest"
-- [ ] macOS: `npm run make` locally → `.zip` with the `.app` (apps built on my own Mac open without Gatekeeper warnings)
-- [ ] Final full run on my sister's PC: install, every feature, taskbar auto-hide on and off, reboot, uninstall
+- [x] App icon from our own cat: `tools/art/icons.py` draws the calico head and writes `icon.ico` (Windows), `icon.icns` (macOS) and `icon.png`, crisp at every size. The Windows tray icon gets the calico colours too; the macOS menu bar keeps its black template
+- [x] Start at login, **on by default** (it's a gift: the cat should come back after a reboot without her finding a setting), with a "Start when I log in" checkbox. On Windows it points at Squirrel's `Update.exe`, not the versioned app folder, so it survives reinstalls. Only in the packaged app, never from `npm start`
+- [x] One release: the rolling _Latest build_ stays the only download (decided 2026-11-30: no versioned releases, no auto-update; to update, she reinstalls from the same link and keeps her settings)
+- [x] Smaller download: drop Chromium's interface languages except English (about 10 MB off the installer)
+- [x] macOS: `npm run make` locally → `.zip` with the `.app` (apps built on my own Mac open without Gatekeeper warnings)
+- [x] `README.md`: what Loaf is, and a few lines for her: install, the one-time "More info → Run anyway", where the tray icon is, double-click for a note
+- [ ] Final full run on my sister's PC, with everything deferred to it (checklist below)
+
+Result on the Mac: the app and zip carry the new icon; a Windows package made on the Mac keeps only `en-US.pak`. Start at login is refused while the app runs from `out/` (macOS wants it in `/Applications`). The final run on her PC is still to do.
+
+**Final check on her PC**
+
+- Install: SmartScreen's "Run anyway" once, then the cat appears on the taskbar
+- Clicks on the empty space around the cat and on the bubble reach the app behind; clicking and dragging the cat still work
+- Double-click shows a note; a sleeping cat stretches before it talks
+- Settings: skin, size, position, moves (walking on), notes, start at login
+- Taskbar auto-hide on and off: the cat sits on the floor and hops up when the taskbar shows
+- Reboot: Loaf starts by itself, with the same settings
+- Uninstall from Settings → Apps: the cat and the tray icon are gone
 
 **Done when**
 

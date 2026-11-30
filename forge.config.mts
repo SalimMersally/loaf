@@ -4,15 +4,35 @@ import { MakerZIP } from '@electron-forge/maker-zip';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
+import { readdir, rm } from 'node:fs/promises';
+import path from 'node:path';
 
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
+    // No extension: each OS picks its own file (.ico on Windows, .icns on macOS).
+    icon: 'assets/icons/icon',
+  },
+  hooks: {
+    // Electron ships Chromium's menus and messages in ~55 languages. Loaf
+    // shows none of them, so the Windows build keeps only English: about
+    // 10 MB off the installer. (On macOS they sit inside a signed framework,
+    // which must stay untouched.)
+    async packageAfterExtract(_config, buildPath, _electronVersion, platform) {
+      if (platform !== 'win32') return;
+      const locales = path.join(buildPath, 'locales');
+      for (const file of await readdir(locales)) {
+        if (file !== 'en-US.pak') await rm(path.join(locales, file));
+      }
+    },
   },
   rebuildConfig: {},
   makers: [
     // Windows: Loaf-Setup.exe
-    new MakerSquirrel({ setupExe: 'Loaf-Setup.exe' }),
+    new MakerSquirrel({
+      setupExe: 'Loaf-Setup.exe',
+      setupIcon: 'assets/icons/icon.ico',
+    }),
     // macOS: a .zip with the .app inside
     new MakerZIP({}, ['darwin']),
   ],

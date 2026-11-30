@@ -15,6 +15,8 @@ export interface Settings {
   moves: Record<Move, boolean>;
   /** Whether the cat says little notes now and then. */
   notes: boolean;
+  /** Whether Loaf starts by itself when you log in. */
+  startAtLogin: boolean;
 }
 
 /** The moves the cat makes on its own, which the settings can turn off. */
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
     walk: false,
   },
   notes: true,
+  startAtLogin: true,
 };
 
 /** The allowed values for each number, which the settings page's slider uses too. */
@@ -77,6 +80,7 @@ export function parseSettings(
       MOVES.map((move) => [move, booleanOr(moves[move], fallback.moves[move])]),
     ) as Record<Move, boolean>,
     notes: booleanOr(value.notes, fallback.notes),
+    startAtLogin: booleanOr(value.startAtLogin, fallback.startAtLogin),
   };
 }
 

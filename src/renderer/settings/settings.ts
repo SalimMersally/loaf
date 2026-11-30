@@ -24,6 +24,7 @@ const skin = byId<HTMLSelectElement>('skin');
 const size = byId<HTMLInputElement>('size');
 const sizeValue = byId<HTMLOutputElement>('size-value');
 const notes = byId<HTMLInputElement>('notes');
+const startAtLogin = byId<HTMLInputElement>('start-at-login');
 const positionButtons =
   document.querySelectorAll<HTMLButtonElement>('[data-position]');
 
@@ -65,6 +66,9 @@ const moveBoxes = Object.fromEntries(
 ) as Record<Move, HTMLInputElement>;
 
 notes.addEventListener('change', () => update({ notes: notes.checked }));
+startAtLogin.addEventListener('change', () =>
+  update({ startAtLogin: startAtLogin.checked }),
+);
 
 function show(settings: Settings): void {
   current = settings;
@@ -73,6 +77,7 @@ function show(settings: Settings): void {
   sizeValue.textContent = String(settings.size);
   for (const move of MOVES) moveBoxes[move].checked = settings.moves[move];
   notes.checked = settings.notes;
+  startAtLogin.checked = settings.startAtLogin;
 }
 
 window.loafSettings.onSettingsChange(show);

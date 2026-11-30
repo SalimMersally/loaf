@@ -37,6 +37,12 @@ export interface Platform {
   /** Make a plain left click open the tray menu. */
   openTrayMenuOnClick(tray: Tray): void;
 
+  /** Starts Loaf when you log in, or stops doing so. Only for the installed app. */
+  startAtLogin(on: boolean): void;
+
+  /** The installer is removing Loaf: undo what it set up outside its own folder. */
+  cleanUpOnUninstall(): void;
+
   /** Shows a normal window (like Settings) in front of every other app's windows. */
   showInFront(window: BrowserWindow): void;
 }
