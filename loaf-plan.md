@@ -615,6 +615,51 @@ Result on the Mac: the app and zip carry the new icon; a Windows package made on
 
 ---
 
+### M14: Tauri (a few MB instead of 136)
+
+Decided 2026-11-30: move from Electron to **Tauri 2**, so the installer is a few MB and easy to share (WhatsApp, a link). Electron ships its own Chromium; Tauri uses the browser engine the OS already has (WebView2 on Windows 10/11, WebKit on macOS). Java was ruled out (it needs a Java runtime: 30–40 MB bundled, or an install); C# WinForms was ruled out because it's Windows-only and Loaf is developed on the Mac. **Planned only: to be started later.**
+
+**Approach: thin Rust, the domain stays TypeScript**
+
+- Rust does only what needs native code: windows (transparent, frameless, on top, no taskbar button), click-through, cursor and monitor info, the tray, start at login, single instance, and the platform probes (Dock preferences on macOS)
+- Everything that decides stays in TypeScript and is reused: `bar/` (seating), the seat keeper, settings rules, the cat's brain, life clock, walk planning, notes, skins, the pages. It runs in the webviews instead of Electron's main process
+- The `Platform` port stays the seam: today's Electron adapters become Tauri commands behind the same interface. OS checks still live in one place (`src-tauri/src/platform/` on the Rust side)
+- IPC: `contextBridge` preloads become small wrappers over Tauri's `invoke` (page → Rust, returns a promise) and events (Rust → page). Same rule: the page asks, the core moves windows. Tauri's capabilities file grants each window only the commands it uses (least privilege, like our per-page preloads)
+- Config stays `config.json` in the app's data folder, same shape, so settings survive the switch
+
+**The spike first (its own branch, the one exception to "straight on main")**
+
+On a branch `tauri-spike`, in the same repo: the smallest app that proves the risky parts, checked on the Mac and in the Windows 11 ARM VM. If any of these can't be made to work, we stop and keep Electron.
+
+- [ ] A transparent, frameless, always-on-top window showing the idle cat, crisp, on the Dock / taskbar
+- [ ] It never takes focus from the app you're typing in (macOS: a non-activating panel, e.g. the `tauri-nspanel` plugin; Windows: a no-activate tool window)
+- [ ] Click-through with hover: Tauri's `set_ignore_cursor_events` has no `forward` option (the page stops seeing mouse moves). Replacement: Rust reads the cursor position ~30 times a second **only while the cursor is near the cat's window**, the page answers "is this pixel the cat?", and clicks are turned on or off. Idle cost must stay near zero
+- [ ] Stays above the taskbar on Windows (the M3 gotcha: the taskbar comes back in front on clicks)
+- [ ] Monitor bounds and work area, to find the bar (Tauri 2's monitor API)
+- [ ] The tray icon with its menu
+- [ ] Installer size measured: NSIS `.exe` on Windows, `.app` zip on macOS. Target: under 10 MB
+
+**Then the port, milestone by milestone, on the branch**
+
+- [ ] Seating and every bar layout (M4), Dock preferences watching (M4/M8) in Rust
+- [ ] Animation, brain, life clock (M5–M7): the page code as it is
+- [ ] Drag along the bar and remembered position (M8)
+- [ ] Settings window (M9), skins (M10), notes and the bubble window (M11), walking (M12)
+- [ ] Ship (M13): app icons from `tools/art/icons.py`, start at login (`tauri-plugin-autostart`), single instance (`tauri-plugin-single-instance`), CI builds the NSIS installer on GitHub Actions into the same _Latest build_ release and link
+- [ ] Merge into `main`, remove Electron, Forge and Squirrel; update CLAUDE.md (stack, commands, rules) and this plan's sections 3–4
+
+**What you'll learn**
+
+Tauri's core and webviews (vs Electron's main and renderer), Rust basics where needed (commands, state, plugins), Tauri's capability-based permissions, and how WebView2 / WebKit differ from a bundled Chromium.
+
+**Done when**
+
+- The Windows installer is a few MB (under 10) and installs with a double-click
+- Everything in M13's final checklist passes again, on her PC
+- On my Mac it behaves the same as the Electron version did
+
+---
+
 ## 9. Known gotchas
 
 | Symptom                                                                 | Fix                                                                                                                                                                                             |
