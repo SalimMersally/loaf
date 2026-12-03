@@ -46,10 +46,12 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      # Every build gets its own, higher version (1.0.<run number>). The
+      # Every build gets its own, higher version (1.1.<run number>). The
       # Windows installer treats the same version as already installed, so
       # without this a reinstall wouldn't update the app or its shortcuts.
-      - run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+      # (1.1: the run number restarted when this workflow was renamed, and
+      # must stay above the 1.0.x builds already installed.)
+      - run: npm version "1.1.${{ github.run_number }}" --no-git-tag-version
       - run: npm run make
 
       # Hands the installer to the publish job.
