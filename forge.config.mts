@@ -1,6 +1,6 @@
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
-import { MakerZIP } from '@electron-forge/maker-zip';
+import { MakerDMG } from '@electron-forge/maker-dmg';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
@@ -12,6 +12,16 @@ const config: ForgeConfig = {
     asar: true,
     // No extension: each OS picks its own file (.ico on Windows, .icns on macOS).
     icon: 'assets/icons/icon',
+    // macOS: sign the finished app "ad-hoc" (by no one, since there's no
+    // Apple Developer ID). A downloaded app with no valid signature is
+    // "damaged"; with this one, Privacy & Security → Open Anyway opens it.
+    osxSign: {
+      identity: '-',
+      identityValidation: false,
+      // The hardened runtime only loads code signed by the same team, and
+      // ad-hoc has none.
+      optionsForFile: () => ({ hardenedRuntime: false }),
+    },
   },
   hooks: {
     // Electron ships Chromium's menus and messages in ~55 languages. Loaf
@@ -37,8 +47,8 @@ const config: ForgeConfig = {
       iconUrl:
         'https://raw.githubusercontent.com/SalimMersally/loaf/main/assets/icons/icon.ico',
     }),
-    // macOS: a .zip with the .app inside
-    new MakerZIP({}, ['darwin']),
+    // macOS: Loaf.dmg, open it and drag Loaf onto Applications
+    new MakerDMG({ name: 'Loaf' }),
   ],
   plugins: [
     new VitePlugin({

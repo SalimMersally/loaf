@@ -69,16 +69,16 @@ They talk over **IPC**, exposed safely through a **preload** script (`contextBri
 
 ## 3. Stack
 
-| Concern                 | Choice                                             | Why                                                                                             |
-| ----------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| App shell               | **Electron**                                       | Same code on Windows and macOS; transparent / always-on-top windows, tray, login items built in |
-| Language                | **TypeScript**                                     | Already familiar from Angular                                                                   |
-| Scaffolding & packaging | **Electron Forge 8** (`vite` template, TypeScript) | One tool for dev server, build and installers                                                   |
-| Lint & format           | **oxlint** + **oxfmt** (come with the template)    | Fast linter and formatter, like ESLint + Prettier. No unit tests: verified by running the app   |
-| Windows builds          | **GitHub Actions** (`windows-latest` runner)       | Building the Windows installer on a Mac needs Wine + Mono; CI avoids that entirely              |
-| Rendering               | **HTML `<canvas>`**, no framework                  | A few sprites don't need Angular; `imageSmoothingEnabled = false` keeps pixel art crisp         |
-| Art                     | **Piskel** (free, in browser) or Aseprite          | Draw 32×32 pixel art, export each animation as a horizontal strip                               |
-| Config                  | **JSON file** in `app.getPath('userData')`         | Simple, human-editable, easy to reset                                                           |
+| Concern                 | Choice                                                | Why                                                                                                      |
+| ----------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| App shell               | **Electron**                                          | Same code on Windows and macOS; transparent / always-on-top windows, tray, login items built in          |
+| Language                | **TypeScript**                                        | Already familiar from Angular                                                                            |
+| Scaffolding & packaging | **Electron Forge 8** (`vite` template, TypeScript)    | One tool for dev server, build and installers                                                            |
+| Lint & format           | **oxlint** + **oxfmt** (come with the template)       | Fast linter and formatter, like ESLint + Prettier. No unit tests: verified by running the app            |
+| Installers              | **GitHub Actions** (`windows-latest`, `macos-latest`) | Building the Windows installer on a Mac needs Wine + Mono; CI avoids that, and builds the Mac `.dmg` too |
+| Rendering               | **HTML `<canvas>`**, no framework                     | A few sprites don't need Angular; `imageSmoothingEnabled = false` keeps pixel art crisp                  |
+| Art                     | **Piskel** (free, in browser) or Aseprite             | Draw 32×32 pixel art, export each animation as a horizontal strip                                        |
+| Config                  | **JSON file** in `app.getPath('userData')`            | Simple, human-editable, easy to reset                                                                    |
 
 ### Alternatives considered
 
@@ -100,7 +100,7 @@ npm start
 ```
 loaf/
 ├── .github/workflows/
-│   └── build-windows.yml       # Windows installer in CI            (M3)
+│   └── build.yml               # Windows and macOS installers in CI (M3)
 ├── src/
 │   ├── main/                   # main process (Node)
 │   │   ├── main.ts             # entry + composition root: wires everything together
@@ -186,7 +186,7 @@ The port only grows when a milestone needs it.
 | Stay on top       | `setAlwaysOnTop(true, 'screen-saver')`                                       | Same, plus `setVisibleOnAllWorkspaces(true)` so it's on every Space      |
 | Click-through     | `setIgnoreMouseEvents(true, { forward: true })`                              | Same                                                                     |
 | Start at login    | `app.setLoginItemSettings({ openAtLogin: true })`                            | Same                                                                     |
-| Package           | Squirrel `Setup.exe`, built in CI                                            | `.zip` containing the `.app`, built locally                              |
+| Package           | Squirrel `Setup.exe`, built in CI                                            | `Loaf.dmg` (arm64, ad-hoc signed), built in CI                           |
 
 ---
 
@@ -255,14 +255,14 @@ Only while a bottom bar auto-hides, poll `screen.getCursorScreenPoint()` (~every
 
 ## 6. Testing strategy
 
-| When                    | Where                       | How                                                                                                                       |
-| ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Every day               | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                                                          |
-| Every push to `main`    | GitHub Actions              | Builds `Loaf-Setup.exe` (code changes only) and publishes it to the _Latest build_ release: no sign-in needed to download |
-| After **M3**            | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                                             |
-| After **M4**            | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                                                      |
-| In M13 (moved from M11) | Sister's Windows PC         | Click-through around the speech bubble                                                                                    |
-| **M13**                 | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                                                        |
+| When                    | Where                       | How                                                                                                                                        |
+| ----------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Every day               | My Mac                      | `npm start`, `npm run lint`, `npm run typecheck`                                                                                           |
+| Every push to `main`    | GitHub Actions              | Builds `Loaf-Setup.exe` and `Loaf.dmg` (code changes only) and publishes them to the _Latest build_ release: no sign-in needed to download |
+| After **M3**            | Sister's Windows PC (5 min) | First real check: does it sit on the taskbar and stay on top?                                                                              |
+| After **M4**            | My Mac                      | Walk through every Dock layout in _System Settings → Desktop & Dock_                                                                       |
+| In M13 (moved from M11) | Sister's Windows PC         | Click-through around the speech bubble                                                                                                     |
+| **M13**                 | Sister's Windows PC         | Full final check before gifting, including the auto-hidden taskbar                                                                         |
 
 The early check after M3 matters: taskbar positioning and z-order are the riskiest Windows-only parts, and finding a problem at the very end would mean rework across milestones.
 
@@ -591,7 +591,7 @@ Result on the Mac: with walking on, the cat walks out 1–2 widths, looks around
 - [x] Start at login, **on by default** (it's a gift: the cat should come back after a reboot without her finding a setting), with a "Start when I log in" checkbox. On Windows it points at Squirrel's `Update.exe`, not the versioned app folder, so it survives reinstalls. Only in the packaged app, never from `npm start`
 - [x] One release: the rolling _Latest build_ stays the only download (decided 2026-11-30: no versioned releases, no auto-update; to update, she reinstalls from the same link and keeps her settings)
 - [x] Smaller download: drop Chromium's interface languages except English (about 10 MB off the installer)
-- [x] macOS: `npm run make` locally → `.zip` with the `.app` (apps built on my own Mac open without Gatekeeper warnings)
+- [x] macOS: `npm run make` locally → `.zip` with the `.app` (apps built on my own Mac open without Gatekeeper warnings). Since 2026-12-03 CI builds `Loaf.dmg` instead (Appendix A)
 - [x] `README.md`: what Loaf is, and a few lines for her: install, the one-time "More info → Run anyway", where the tray icon is, double-click for a note
 - [x] Final full run on my sister's PC, with everything deferred to it (checklist below)
 
@@ -689,6 +689,8 @@ Tauri's core and webviews (vs Electron's main and renderer), Rust basics where n
 | No pointer cursor over the cat (macOS)                                  | Only the active app can change the cursor, and Loaf is never active. Accepted: works on Windows                                                                                                 |
 | Big transparent window blocks clicks behind it                          | `setIgnoreMouseEvents(true, { forward: true })`, toggled on hover                                                                                                                               |
 | Mac build shared with someone else is blocked                           | Unsigned apps from the internet need _System Settings → Privacy & Security → Open Anyway_                                                                                                       |
+| Downloaded Mac app is "damaged and can't be opened"                     | Its signature doesn't match the bundle (the fuses plugin signs only the binary, before `Info.plist` is rewritten): ad-hoc sign the whole app with `osxSign: { identity: '-' }`                  |
+| `npm run make` fails at `hdiutil detach` (Operation not permitted)      | A security agent on the Mac (CrowdStrike Falcon) holds the new disk image while it scans it. CI has none; locally, retry or `diskutil eject /Volumes/Loaf`                                      |
 | Packaged app shows nothing, `npm start` works                           | Vite inlined a small image as a `data:` URL, which the CSP blocks: `build.assetsInlineLimit: 0`                                                                                                 |
 | CI lint fails on every file (Windows)                                   | Git checked files out with CRLF line endings: `.gitattributes` with `* text=auto eol=lf`                                                                                                        |
 | CI publish can't find the file it downloaded                            | upload-artifact keeps the folders after a wildcard (`**/x.exe` arrives as `x64/x.exe`): upload an exact path                                                                                    |
@@ -722,14 +724,14 @@ Tauri's core and webviews (vs Electron's main and renderer), Rust basics where n
 
 ---
 
-## Appendix A: Windows build workflow
+## Appendix A: Build workflow
 
-The workflow lives in [`.github/workflows/build-windows.yml`](.github/workflows/build-windows.yml). It runs on every push to `main` that changes more than Markdown files, and from the _Run workflow_ button. A newer push cancels an older build still running.
+The workflow lives in [`.github/workflows/build.yml`](.github/workflows/build.yml). It runs on every push to `main` that changes more than Markdown files, and from the _Run workflow_ button. A newer push cancels an older build still running.
 
-| Job       | Runs on          | Token     | Does                                                                                                  |
-| --------- | ---------------- | --------- | ----------------------------------------------------------------------------------------------------- |
-| `build`   | `windows-latest` | read-only | `npm ci` → `npm run typecheck` → `npm run lint` → `npm run make`, hands `Loaf-Setup.exe` to `publish` |
-| `publish` | `ubuntu-latest`  | can write | Replaces the _Latest build_ release (tag `latest-build`) with the new installer                       |
+| Job       | Runs on                          | Token     | Does                                                                                                               |
+| --------- | -------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------ |
+| `build`   | `windows-latest`, `macos-latest` | read-only | `npm ci` → `npm run typecheck` → `npm run lint` → `npm run make`, hands `Loaf-Setup.exe` / `Loaf.dmg` to `publish` |
+| `publish` | `ubuntu-latest`                  | can write | Replaces the _Latest build_ release (tag `latest-build`) with both installers                                      |
 
 The split is for security: `npm ci` runs code from hundreds of third-party packages, so that job never holds a token that can write to the repo. The publish job runs no npm code.
 

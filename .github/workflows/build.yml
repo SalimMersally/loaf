@@ -1,0 +1,92 @@
+# Builds the Windows and macOS installers on fresh machines and publishes them
+# to the "Latest build" release. Anyone can download them there, without
+# signing in:
+# https://github.com/SalimMersally/loaf/releases/latest/download/Loaf-Setup.exe
+# https://github.com/SalimMersally/loaf/releases/latest/download/Loaf.dmg
+name: Build installers
+
+on:
+  push:
+    branches: [main]
+    # Docs-only pushes don't change the app.
+    paths-ignore: ['**.md']
+  # Adds a "Run workflow" button in the Actions tab.
+  workflow_dispatch:
+
+# A newer push cancels the build of an older one still running.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only by default. Only the publish job, which runs no npm code, can write.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            # An exact path, no wildcard: with one, the x64/ folder would be
+            # kept inside the artifact.
+            installer: out/make/squirrel.windows/x64/Loaf-Setup.exe
+          # Apple Silicon runner, so the app is built for arm64 Macs.
+          - os: macos-latest
+            installer: out/make/dmg/arm64/Loaf.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      # Every build gets its own, higher version (1.0.<run number>). The
+      # Windows installer treats the same version as already installed, so
+      # without this a reinstall wouldn't update the app or its shortcuts.
+      - run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+      - run: npm run make
+
+      # Hands the installer to the publish job.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ matrix.os }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Both installers, side by side in the current folder.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installer-*
+          merge-multiple: true
+
+      # One release that always holds the newest installers: replace it.
+      - name: Replace the "Latest build" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view latest-build > /dev/null 2>&1; then
+            gh release delete latest-build --cleanup-tag --yes
+          fi
+          gh release create latest-build Loaf-Setup.exe Loaf.dmg \
+            --target "$GITHUB_SHA" \
+            --title "Latest build" \
+            --latest \
+            --notes "Installers built from ${GITHUB_SHA::7}.
+
+          - **Windows:** Loaf-Setup.exe. It isn't signed, so SmartScreen will warn: click **More info**, then **Run anyway**.
+          - **macOS (Apple Silicon):** Loaf.dmg. Drag Loaf onto Applications. The first time it's blocked: open **System Settings → Privacy & Security** and click **Open Anyway**."
